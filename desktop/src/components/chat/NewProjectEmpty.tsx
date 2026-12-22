@@ -104,7 +104,7 @@ export function NewProjectEmpty({
               <Sparkles size={13} className="text-accent-soft" />
               可玩模板
             </div>
-            <span className="text-[10.5px] text-ink-3">来自 KayKit CC0 素材 · 点击选中后直接开始</span>
+            <span className="text-[10.5px] text-ink-3">精选内置 3D 示范 · 点击选中后直接开始</span>
           </div>
 
           {startersLoading && starters.length === 0 ? (
@@ -136,8 +136,8 @@ export function NewProjectEmpty({
               暂无可用模板，直接描述你的想法即可开始
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-3">
-              {starters.slice(0, 3).map((starter) => {
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {starters.map((starter) => {
                 const selected = starter.id === selectedStarterId;
                 const heroAsset = findAssetMatch(starter.hero_asset_id, assets);
                 const thumb = heroAsset ? assetThumbnail(heroAsset) : undefined;
