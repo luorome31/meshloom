@@ -30,3 +30,9 @@ Source mirrors:
 
 All files were normalized into self-contained binary glTF (.glb) with embedded
 buffers and textures. Thumbnails were rendered for preview purposes only.
+
+Scope note (imported character pack):
+  The CC0 dedication above applies to the original KayKit and Quaternius
+  assets. 16 additional curated characters imported from a local pack
+  carry their own licenses (CC-BY, CC-BY-NC-SA, VRM licenses, and
+  non-commercial third-party IP notices). See LICENSES.md for details.
