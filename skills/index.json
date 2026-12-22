@@ -1,0 +1,38 @@
+[
+  {
+    "name": "godot44-webgl-craft",
+    "title": "Godot 4.4.1 WebGL 工艺规范",
+    "category": "engine",
+    "summary": "写任何 3D 场景/脚本前先读：Compatibility + WebGL2 渲染红线、AssetKit 环境与材质调色实测、中文字体、输入焦点、HarnessBridge 契约、性能预算。"
+  },
+  {
+    "name": "glb-asset-integration",
+    "title": "GLB 素材接入与动画驱动",
+    "category": "assets",
+    "summary": "search_assets / import_asset 流程，AssetKit.load_glb 落地缩放、KayKit 面向 +Z 的 yaw 约定、play_best_anim 关键词表、无骨骼 Meshy 道具的程序化动效。"
+  },
+  {
+    "name": "game-feel-juice",
+    "title": "手感与表现力配方",
+    "category": "gameplay",
+    "summary": "SpringArm3D 平滑相机、土狼时间与跳跃缓冲、加减速曲线、磁吸收集+缩放弹跳+粒子爆发、trauma 屏幕震动、深色胶囊 HUD、程序化音效即用代码。"
+  },
+  {
+    "name": "archetype-adventure",
+    "title": "冒险探索玩法蓝图",
+    "category": "archetype",
+    "summary": "第三人称探索/收集/开锁/巡逻敌人完整蓝图：KayKit 角色与地牢/自然素材选型、关卡布局与安全边距、相机相对移动、敌人巡逻、开门与结算重开。"
+  },
+  {
+    "name": "archetype-driving",
+    "title": "街机驾驶玩法蓝图",
+    "category": "archetype",
+    "summary": "街机 3D 车辆完整蓝图：W/S/A/D + 空格手刹漂移、速度相关转向与侧向抓地、车身俯仰侧倾、坡道腾空、检查点圆环与圈速 HUD、Meshy 车辆 yaw 修正。"
+  },
+  {
+    "name": "visual-qa-loop",
+    "title": "视觉 QA 自检循环",
+    "category": "workflow",
+    "summary": "每次 build_and_verify 后的必做流程：错误分诊表、1280×720 截图审查清单（构图/落地/光照对比/HUD）、精准修复顺序与交付说明模板。"
+  }
+]
