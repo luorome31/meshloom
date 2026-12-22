@@ -19,8 +19,10 @@ import {
   assetCategoryLabel,
   assetDisplayName,
   assetModelUrl,
+  assetSourceLabel,
   assetThumbnail,
   formatDimensions,
+  isGeneratedAssetSource,
   isUserAsset,
   matchesAssetFilter,
   matchesAssetSearch,
@@ -236,6 +238,18 @@ export function AssetLibrary({
               <span className="rounded-full border border-hairline bg-card px-2 py-0.5 text-[10.5px] text-ink-2">
                 {assetCategoryLabel(selected)}
               </span>
+              {isGeneratedAssetSource(selected.source) ? (
+                <span
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
+                    /meshy|tripo/i.test(selected.source)
+                      ? 'border-warn/25 bg-warn/10 text-warn'
+                      : 'border-ok/25 bg-ok/10 text-ok',
+                  )}
+                >
+                  {assetSourceLabel(selected.source)}
+                </span>
+              ) : null}
               {isUserAsset(selected) ? (
                 <span className="rounded-full border border-warn/25 bg-warn/10 px-2 py-0.5 text-[10.5px] text-warn">
                   我的资产
@@ -297,7 +311,7 @@ export function AssetLibrary({
                   来源与许可
                 </div>
                 <div className="mt-1 truncate text-[11.5px] text-ink">
-                  {selected.source || (isUserAsset(selected) ? '我的资产' : '内置素材')}
+                  {assetSourceLabel(selected.source) || (isUserAsset(selected) ? '我的资产' : '内置素材')}
                 </div>
                 <div className="mt-0.5 truncate text-[10px] text-ink-3">
                   {selected.license || 'CC0 / 用户上传'}
@@ -473,11 +487,20 @@ export function AssetLibrary({
                           {assetDisplayName(asset)}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-ink-3">
-                          {mine ? (
+                          {isGeneratedAssetSource(asset.source) ? (
+                            <span
+                              className={cn(
+                                'truncate font-medium',
+                                /meshy|tripo/i.test(asset.source) ? 'text-warn' : 'text-ok',
+                              )}
+                            >
+                              {assetSourceLabel(asset.source)}
+                            </span>
+                          ) : mine ? (
                             <span className="text-warn">我的资产</span>
                           ) : (
                             <span className="truncate">
-                              {asset.theme ? themeLabel(asset.theme) : asset.source || '内置'}
+                              {asset.theme ? themeLabel(asset.theme) : assetSourceLabel(asset.source) || '内置'}
                             </span>
                           )}
                         </div>

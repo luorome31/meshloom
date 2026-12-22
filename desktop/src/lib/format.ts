@@ -171,10 +171,52 @@ export function isUserAsset(asset: AssetItem): boolean {
   const category = (asset.category ?? '').toLowerCase();
   const id = (asset.id ?? '').toLowerCase();
   if (['kaykit', 'quaternius', 'builtin', 'curated', 'cc0'].includes(source)) return false;
-  if (['user', 'vault', 'user_vault', 'upload', 'uploaded', 'meshy', 'custom', 'mine', 'local'].includes(source)) return true;
-  if (['user', 'vault', 'custom', 'meshy'].includes(category)) return true;
-  if (id.startsWith('user') || id.startsWith('vault') || id.startsWith('meshy') || id.startsWith('upload')) return true;
+  if (
+    ['user', 'vault', 'user_vault', 'upload', 'uploaded', 'meshy', 'custom', 'mine', 'local', 'hunyuan3d', 'hunyuan', 'tripo', 'tripo3d', 'self_hosted'].includes(
+      source,
+    )
+  ) {
+    return true;
+  }
+  if (['user', 'vault', 'custom', 'meshy', 'hunyuan3d', 'tripo'].includes(category)) return true;
+  if (
+    id.startsWith('user') ||
+    id.startsWith('vault') ||
+    id.startsWith('meshy') ||
+    id.startsWith('upload') ||
+    id.startsWith('hunyuan') ||
+    id.startsWith('tripo')
+  ) {
+    return true;
+  }
   return false;
+}
+
+const ASSET_SOURCE_LABELS: Record<string, string> = {
+  hunyuan3d: '混元 3D',
+  hunyuan: '混元 3D',
+  tripo: 'Tripo3D',
+  tripo3d: 'Tripo3D',
+  custom: '自定义 3D',
+  meshy: 'Meshy',
+  builtin: '内置素材',
+  curated: '内置素材',
+  cc0: 'CC0 素材',
+  user: '我的资产',
+  vault: '我的资产',
+  upload: '用户上传',
+  uploaded: '用户上传',
+};
+
+export function assetSourceLabel(source: string | undefined | null): string | undefined {
+  const raw = (source ?? '').trim();
+  if (!raw) return undefined;
+  return ASSET_SOURCE_LABELS[raw.toLowerCase()] ?? raw;
+}
+
+export function isGeneratedAssetSource(source: string | undefined | null): boolean {
+  const key = (source ?? '').trim().toLowerCase();
+  return ['hunyuan3d', 'hunyuan', 'tripo', 'tripo3d', 'custom', 'meshy'].includes(key);
 }
 
 export function assetCategoryLabel(asset: AssetItem): string {
@@ -266,7 +308,8 @@ export function findAssetMatch(ref: unknown, assets: AssetItem[]): AssetItem | u
 /* ── Tool steps ───────────────────────────────────────────────────────────── */
 
 const TOOL_LABEL_RULES: Array<[RegExp, string]> = [
-  [/meshy|text_to_3d|image_to_3d|generate_3d|generate_model/, 'Meshy 3D 生成'],
+  [/generate_3d_asset|generate_3d_meshy|generate_3d|generate_model/, '生成 3D 模型'],
+  [/meshy|text_to_3d|image_to_3d/, 'Meshy 3D 生成'],
   [/build|godot|verify|visual_qa|screenshot/, 'Godot 构建与视觉自检'],
   [/propose_plan|plan/, '方案确认'],
   [/skill/, '加载技能'],
@@ -427,6 +470,8 @@ export function normalizePitchCard(raw: unknown): PitchCardData | null {
     flavors: normalizeFlavors(rec.flavors ?? rec.flavor_options),
     estimated_credits: credits,
     requires_approval: rec.requires_approval !== false,
+    provider_3d: asString(rec.provider_3d) ?? asString(rec.gen3d_provider),
+    provider_3d_label: asString(rec.provider_3d_label) ?? asString(rec.gen3d_provider_label),
     resolved: rec.approved === true ? 'approved' : rec.approved === false ? 'feedback' : null,
   };
 }

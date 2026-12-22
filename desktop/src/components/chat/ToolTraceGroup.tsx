@@ -43,7 +43,7 @@ interface ToolTraceGroupProps {
 
 function iconForStep(step: UiToolStep): LucideIcon {
   const text = `${step.name} ${step.label}`.toLowerCase();
-  if (/meshy|3d 生成|generate_3d|generate_model/.test(text)) return Shapes;
+  if (/meshy|3d 生成|生成 3d|generate_3d|generate_model|hunyuan|tripo/.test(text)) return Shapes;
   if (/构建|自检|build|godot|verify|qa/.test(text)) return MonitorCheck;
   if (/方案|计划|plan/.test(text)) return ListChecks;
   if (/技能|skill/.test(text)) return BookOpen;

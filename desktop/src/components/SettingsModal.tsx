@@ -29,6 +29,54 @@ import { cn } from '../lib/utils';
 import { btnBase, btnPrimary, btnSecondary, btnSize, inputBase } from '../lib/styles';
 
 type SettingsTab = 'model' | 'meshy' | 'env';
+type Gen3dProvider = 'hunyuan3d' | 'meshy' | 'tripo' | 'custom' | 'mock';
+
+interface Gen3dPreset {
+  id: Exclude<Gen3dProvider, 'mock'>;
+  name: string;
+  hint: string;
+  baseUrl: string;
+}
+
+const GEN3D_PRESETS: Gen3dPreset[] = [
+  {
+    id: 'hunyuan3d',
+    name: '腾讯混元 3D（自部署）',
+    hint: '本地 / GPU · 0 积分',
+    baseUrl: 'http://127.0.0.1:8081',
+  },
+  {
+    id: 'meshy',
+    name: 'Meshy v2',
+    hint: '云端 3D · 按积分',
+    baseUrl: 'https://api.meshy.ai/openapi/v2',
+  },
+  {
+    id: 'tripo',
+    name: 'Tripo3D',
+    hint: '云端 3D · 风格化角色',
+    baseUrl: 'https://api.tripo3d.ai/v2/openapi',
+  },
+  {
+    id: 'custom',
+    name: '自定义 HTTP',
+    hint: 'TRELLIS / ComfyUI / 网关',
+    baseUrl: 'http://127.0.0.1:8081/generate',
+  },
+];
+
+function normalizeGen3dProvider(value: string | undefined): Gen3dProvider {
+  const v = (value ?? '').trim().toLowerCase();
+  if (v === 'hunyuan3d' || v === 'hunyuan') return 'hunyuan3d';
+  if (v === 'tripo' || v === 'tripo3d') return 'tripo';
+  if (v === 'custom') return 'custom';
+  if (v === 'mock') return 'mock';
+  return 'meshy';
+}
+
+function gen3dDefaultUrl(provider: Gen3dProvider): string {
+  return GEN3D_PRESETS.find((preset) => preset.id === provider)?.baseUrl ?? '';
+}
 
 interface SettingsModalProps {
   open: boolean;
@@ -85,10 +133,10 @@ const TABS: Array<{ id: SettingsTab; label: string; icon: LucideIcon; title: str
   },
   {
     id: 'meshy',
-    label: 'Meshy 3D',
+    label: '3D 生成服务',
     icon: Shapes,
-    title: 'Meshy 3D',
-    subtitle: '用于按需生成自定义 3D 主角模型与积分上限控制',
+    title: '3D 生成服务',
+    subtitle: '支持自部署腾讯混元 3D、Meshy v2、Tripo3D 与自定义 HTTP 接口',
   },
   {
     id: 'env',
@@ -146,6 +194,37 @@ const switchRoot =
 const switchThumb =
   'block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-transform duration-150 data-[state=checked]:translate-x-[18px]';
 
+function ToggleRow({
+  label,
+  description,
+  checked,
+  onChange,
+  ariaLabel,
+}: {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas/40 px-3 py-2.5">
+      <div className="min-w-0">
+        <div className="text-[12px] font-medium text-ink">{label}</div>
+        {description ? <div className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">{description}</div> : null}
+      </div>
+      <Switch.Root
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={ariaLabel ?? label}
+        className={switchRoot}
+      >
+        <Switch.Thumb className={switchThumb} />
+      </Switch.Root>
+    </div>
+  );
+}
+
 export function SettingsModal({
   open,
   onOpenChange,
@@ -169,6 +248,12 @@ export function SettingsModal({
   const [meshyKey, setMeshyKey] = useState('');
   const [showMeshyKey, setShowMeshyKey] = useState(false);
   const [meshyLimit, setMeshyLimit] = useState('100');
+  const [gen3dProvider, setGen3dProvider] = useState<Gen3dProvider>('meshy');
+  const [gen3dBaseUrl, setGen3dBaseUrl] = useState('');
+  const [gen3dKey, setGen3dKey] = useState('');
+  const [showGen3dKey, setShowGen3dKey] = useState(false);
+  const [gen3dTexture, setGen3dTexture] = useState(true);
+  const [gen3dAsync, setGen3dAsync] = useState(false);
   const [autoApprove, setAutoApprove] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -190,9 +275,15 @@ export function SettingsModal({
     setBaseUrl(s.llm_base_url ?? '');
     setModel(s.llm_model ?? '');
     setMeshyLimit(s.meshy_limit_credits === null || s.meshy_limit_credits === undefined ? '' : String(s.meshy_limit_credits));
+    const provider = normalizeGen3dProvider(s.gen3d_provider ?? (s.meshy_mode === 'mock' ? 'mock' : undefined));
+    setGen3dProvider(provider);
+    setGen3dBaseUrl(s.gen3d_base_url ?? gen3dDefaultUrl(provider));
+    setGen3dTexture(s.gen3d_texture ?? true);
+    setGen3dAsync(Boolean(s.gen3d_async_mode));
     setAutoApprove(Boolean(s.auto_approve_plan));
     setLlmKey('');
     setMeshyKey('');
+    setGen3dKey('');
   }, []);
 
   const loadSettings = useCallback(async () => {
@@ -252,11 +343,22 @@ export function SettingsModal({
       llm_base_url: baseUrl.trim(),
       llm_model: model.trim(),
       auto_approve_plan: autoApprove,
+      gen3d_provider: gen3dProvider === 'mock' ? 'mock' : gen3dProvider,
+      gen3d_texture: gen3dTexture,
+      gen3d_async_mode: gen3dAsync,
       meshy_limit_credits:
         rawLimit === '' ? null : Number.isFinite(limitNumber) && limitNumber >= 0 ? Math.round(limitNumber) : 0,
     };
+    if (gen3dProvider !== 'meshy') patch.gen3d_base_url = gen3dBaseUrl.trim();
     if (llmKey.trim()) patch.llm_api_key = llmKey.trim();
-    if (meshyKey.trim()) patch.meshy_api_key = meshyKey.trim();
+    if (gen3dProvider === 'meshy') {
+      if (meshyKey.trim()) {
+        patch.meshy_api_key = meshyKey.trim();
+        patch.gen3d_api_key = meshyKey.trim();
+      }
+    } else if (gen3dKey.trim()) {
+      patch.gen3d_api_key = gen3dKey.trim();
+    }
 
     try {
       await api.updateSettings(patch);
@@ -274,10 +376,12 @@ export function SettingsModal({
           ...serverSettings,
           ...patch,
           has_llm_key: serverSettings.has_llm_key || Boolean(patch.llm_api_key),
-          has_meshy_key: serverSettings.has_meshy_key || Boolean(patch.meshy_api_key),
+          has_meshy_key: serverSettings.has_meshy_key || Boolean(patch.meshy_api_key || patch.gen3d_api_key),
+          has_gen3d_key: serverSettings.has_gen3d_key || Boolean(patch.gen3d_api_key || patch.meshy_api_key),
         };
         delete (merged as unknown as Record<string, unknown>).llm_api_key;
         delete (merged as unknown as Record<string, unknown>).meshy_api_key;
+        delete (merged as unknown as Record<string, unknown>).gen3d_api_key;
         applyServer(merged);
         onSaved(merged);
       }
@@ -298,8 +402,45 @@ export function SettingsModal({
     protocol
   ).toLowerCase();
   const meshyMode = (check?.meshy_mode || serverSettings?.meshy_mode || '').toLowerCase();
+  const gen3dMode = (check?.gen3d_mode || serverSettings?.gen3d_mode || '').toLowerCase();
   const llmIsMock = llmMode === 'mock';
   const meshyIsMock = meshyMode === 'mock';
+  const gen3dIsMock = gen3dMode === 'mock' || gen3dProvider === 'mock' || (gen3dProvider === 'meshy' && meshyIsMock);
+  const gen3dProviderLabel =
+    check?.gen3d_provider_label ||
+    serverSettings?.gen3d_provider_label ||
+    GEN3D_PRESETS.find((preset) => preset.id === gen3dProvider)?.name ||
+    (gen3dIsMock ? '模拟模式 (Mock)' : '3D 生成服务');
+  const gen3dHasKey =
+    gen3dProvider === 'meshy'
+      ? Boolean(serverSettings?.has_meshy_key || serverSettings?.has_gen3d_key)
+      : Boolean(serverSettings?.has_gen3d_key);
+  const gen3dIsSelfHosted = gen3dProvider === 'hunyuan3d' || gen3dProvider === 'custom';
+  const gen3dStatusBadge = gen3dIsMock
+    ? { text: '模拟模式 (Mock)', cls: 'border-accent/30 bg-accent/12 text-accent-ink' }
+    : gen3dIsSelfHosted
+      ? { text: '自部署 · 0 积分', cls: 'border-ok/25 bg-ok/10 text-ok' }
+      : gen3dHasKey
+        ? { text: '已配置密钥', cls: 'border-ok/25 bg-ok/10 text-ok' }
+        : { text: '未配置密钥', cls: 'border-warn/25 bg-warn/10 text-warn' };
+  const gen3dKeyHint = gen3dIsMock
+    ? '模拟模式无需密钥'
+    : gen3dHasKey
+      ? '已配置'
+      : gen3dProvider === 'hunyuan3d' || gen3dProvider === 'custom'
+        ? '可选'
+        : '尚未配置';
+  const gen3dKeyPlaceholder = gen3dIsMock
+    ? '模拟模式 (Mock) · 无需填写'
+    : gen3dHasKey
+      ? '已配置 · 留空保持不变'
+      : gen3dProvider === 'meshy'
+        ? 'msy_…'
+        : gen3dProvider === 'tripo'
+          ? 'tsk_…'
+          : gen3dProvider === 'hunyuan3d'
+            ? '可选 · 仅私有网关需要'
+            : '可选 · Bearer Token';
   const settingsPath =
     serverSettings?.settings_path ||
     check?.settings_path ||
@@ -413,7 +554,7 @@ export function SettingsModal({
                           <div className="min-w-0">
                             <div className="text-[12.5px] font-medium text-ink">自动确认方案</div>
                             <div className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">
-                              跳过方向确认卡片，Agent 直接开始搭建；Meshy 积分仍受上限保护。
+                              跳过方向确认卡片，Agent 直接开始搭建；3D 生成积分仍受上限保护。
                             </div>
                           </div>
                         </div>
@@ -574,116 +715,351 @@ export function SettingsModal({
                       </div>
                     </Tabs.Content>
 
-                    {/* ── Meshy tab ── */}
+                    {/* ── 3D generation service tab ── */}
                     <Tabs.Content value="meshy" className="space-y-5 outline-none">
                       <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-canvas/40 p-3">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-card text-ink-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline bg-card text-ink-2">
                             <Shapes size={15} />
                           </span>
-                          <div>
-                            <div className="text-[12.5px] font-medium text-ink">Meshy v2 3D 生成</div>
-                            <div className="text-[10.5px] text-ink-3">Image-to-3D / Text-to-3D · 按需生成自定义主角</div>
+                          <div className="min-w-0">
+                            <div className="truncate text-[12.5px] font-medium text-ink">3D 生成服务</div>
+                            <div className="truncate text-[10.5px] text-ink-3">
+                              {gen3dProviderLabel} · 按需生成自定义主角模型
+                            </div>
                           </div>
                         </div>
                         <span
                           className={cn(
                             'shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
-                            meshyIsMock
-                              ? 'border-accent/30 bg-accent/12 text-accent-ink'
-                              : serverSettings?.has_meshy_key
-                                ? 'border-ok/25 bg-ok/10 text-ok'
-                                : 'border-warn/25 bg-warn/10 text-warn',
+                            gen3dStatusBadge.cls,
                           )}
                         >
-                          {meshyIsMock
-                            ? '模拟模式 (Mock)'
-                            : serverSettings?.has_meshy_key
-                              ? '已配置密钥'
-                              : '未配置密钥'}
+                          {gen3dStatusBadge.text}
                         </span>
                       </div>
 
-                      {meshyIsMock ? (
+                      {gen3dIsMock ? (
                         <div className="flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-3 py-2 text-[11px] leading-relaxed text-accent-ink">
                           <CheckCircle2 size={13} className="shrink-0" />
                           <span>
                             当前为 <span className="font-medium">模拟模式 (Mock)</span>：本地模拟 3D
-                            生成结果，不消耗真实 Meshy credits。
+                            生成结果，不消耗真实云端积分。
                           </span>
                         </div>
                       ) : null}
 
-                      <Field
-                        label="Meshy API Key"
-                        hint={meshyIsMock ? '模拟模式无需密钥' : serverSettings?.has_meshy_key ? '已配置' : '尚未配置'}
-                      >
-                        <InputWithIcon
-                          icon={KeyRound}
-                          type={showMeshyKey ? 'text' : 'password'}
-                          value={meshyKey}
-                          onChange={(event) => setMeshyKey(event.target.value)}
-                          placeholder={
-                            meshyIsMock
-                              ? '模拟模式 (Mock) · 无需填写'
-                              : serverSettings?.has_meshy_key
-                                ? '已配置 · 留空保持不变'
-                                : 'msy_…'
-                          }
-                          autoComplete="off"
-                          spellCheck={false}
-                          trailing={
-                            <button
-                              type="button"
-                              aria-label={showMeshyKey ? '隐藏密钥' : '显示密钥'}
-                              onClick={() => setShowMeshyKey((v) => !v)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
-                            >
-                              {showMeshyKey ? <EyeOff size={13} /> : <Eye size={13} />}
-                            </button>
-                          }
-                        />
-                      </Field>
-
-                      <Field label="积分上限（credits）" hint="留空表示不限 · 超过上限时暂停生成并请求确认">
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            min={0}
-                            step={10}
-                            value={meshyLimit}
-                            placeholder="不限"
-                            onChange={(event) => setMeshyLimit(event.target.value)}
-                            className={cn(inputBase, 'w-[140px] font-mono')}
-                          />
-                          <div className="flex items-center gap-1.5">
-                            {[50, 100, 200, 500].map((value) => (
+                      <div>
+                        <div className="mb-1.5 text-[12px] font-medium text-ink-2">生成服务</div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {GEN3D_PRESETS.map((preset) => {
+                            const active = gen3dProvider === preset.id;
+                            return (
                               <button
-                                key={value}
+                                key={preset.id}
                                 type="button"
-                                onClick={() => setMeshyLimit(String(value))}
+                                onClick={() => {
+                                  setGen3dProvider(preset.id);
+                                  setGen3dBaseUrl(preset.baseUrl);
+                                }}
                                 className={cn(
-                                  'inline-flex h-7 items-center rounded-lg border px-2 font-mono text-[11px] transition-colors',
-                                  Number(meshyLimit) === value
-                                    ? 'border-accent/50 bg-accent/15 text-accent-ink'
-                                    : 'border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink',
+                                  'rounded-xl border p-2.5 text-left transition-all',
+                                  active
+                                    ? 'border-accent/60 bg-accent/10 shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_10%,transparent)]'
+                                    : 'border-hairline bg-canvas/40 hover:border-hairline-strong hover:bg-card-2',
                                 )}
                               >
-                                {value}
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="truncate text-[12.5px] font-medium text-ink">{preset.name}</span>
+                                  {active ? <Check size={12} className="shrink-0 text-accent-soft" /> : null}
+                                </div>
+                                <div className="mt-0.5 truncate text-[10px] text-ink-3">{preset.hint}</div>
                               </button>
-                            ))}
-                          </div>
+                            );
+                          })}
                         </div>
-                      </Field>
-
-                      <div className="rounded-xl border border-warn/20 bg-warn/6 p-3 text-[11px] leading-relaxed text-ink-2">
-                        <div className="mb-1 flex items-center gap-1.5 font-medium text-warn">
-                          <AlertTriangle size={12.5} />
-                          关于积分消耗
-                        </div>
-                        单次 Image-to-3D 通常消耗 5–20 credits，Text-to-3D 略高。每次生成前 Agent
-                        会给出预计消耗；内置 CC0 素材库（KayKit / Quaternius）完全免费，无需消耗积分。
                       </div>
+
+                      {gen3dProvider === 'hunyuan3d' ? (
+                        <>
+                          <Field label="服务地址" hint="本地 / GPU 推理服务">
+                            <InputWithIcon
+                              icon={Link2}
+                              value={gen3dBaseUrl}
+                              onChange={(event) => setGen3dBaseUrl(event.target.value)}
+                              placeholder="http://127.0.0.1:8081"
+                              spellCheck={false}
+                            />
+                          </Field>
+
+                          <Field label="访问令牌（可选）" hint={gen3dKeyHint}>
+                            <InputWithIcon
+                              icon={KeyRound}
+                              type={showGen3dKey ? 'text' : 'password'}
+                              value={gen3dKey}
+                              onChange={(event) => setGen3dKey(event.target.value)}
+                              placeholder={gen3dKeyPlaceholder}
+                              autoComplete="off"
+                              spellCheck={false}
+                              trailing={
+                                <button
+                                  type="button"
+                                  aria-label={showGen3dKey ? '隐藏密钥' : '显示密钥'}
+                                  onClick={() => setShowGen3dKey((v) => !v)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+                                >
+                                  {showGen3dKey ? <EyeOff size={13} /> : <Eye size={13} />}
+                                </button>
+                              }
+                            />
+                          </Field>
+
+                          <div className="space-y-2">
+                            <ToggleRow
+                              label="生成 PBR 贴图"
+                              description="输出带基础色 / 法线贴图的 PBR 材质"
+                              checked={gen3dTexture}
+                              onChange={setGen3dTexture}
+                            />
+                            <ToggleRow
+                              label="异步队列模式 (/send + /status，不支持时自动回退 /generate)"
+                              description="适合长耗时推理，避免单次请求超时"
+                              checked={gen3dAsync}
+                              onChange={setGen3dAsync}
+                              ariaLabel="异步队列模式"
+                            />
+                          </div>
+
+                          <div className="rounded-xl border border-hairline bg-canvas/40 px-3 py-2.5 font-mono text-[10.5px] leading-relaxed text-ink-3">
+                            兼容官方 Hunyuan3D-2 / 2.1：python api_server.py --port 8081，本地算力不消耗云端积分。
+                          </div>
+                        </>
+                      ) : null}
+
+                      {gen3dProvider === 'meshy' ? (
+                        <>
+                          <Field label="Meshy API Key" hint={gen3dKeyHint}>
+                            <InputWithIcon
+                              icon={KeyRound}
+                              type={showMeshyKey ? 'text' : 'password'}
+                              value={meshyKey}
+                              onChange={(event) => setMeshyKey(event.target.value)}
+                              placeholder={gen3dKeyPlaceholder}
+                              autoComplete="off"
+                              spellCheck={false}
+                              trailing={
+                                <button
+                                  type="button"
+                                  aria-label={showMeshyKey ? '隐藏密钥' : '显示密钥'}
+                                  onClick={() => setShowMeshyKey((v) => !v)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+                                >
+                                  {showMeshyKey ? <EyeOff size={13} /> : <Eye size={13} />}
+                                </button>
+                              }
+                            />
+                          </Field>
+
+                          <Field label="单项目积分上限" hint="留空表示不限 · 超过上限时暂停生成并请求确认">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={10}
+                                value={meshyLimit}
+                                placeholder="不限"
+                                onChange={(event) => setMeshyLimit(event.target.value)}
+                                className={cn(inputBase, 'w-[120px] font-mono')}
+                              />
+                              <div className="flex items-center gap-1.5">
+                                {[50, 100, 200, 500].map((value) => (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => setMeshyLimit(String(value))}
+                                    className={cn(
+                                      'inline-flex h-7 items-center rounded-lg border px-2 font-mono text-[11px] transition-colors',
+                                      meshyLimit.trim() !== '' && Number(meshyLimit) === value
+                                        ? 'border-accent/50 bg-accent/15 text-accent-ink'
+                                        : 'border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink',
+                                    )}
+                                  >
+                                    {value}
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => setMeshyLimit('')}
+                                  className={cn(
+                                    'inline-flex h-7 items-center rounded-lg border px-2 text-[11px] transition-colors',
+                                    meshyLimit.trim() === ''
+                                      ? 'border-accent/50 bg-accent/15 text-accent-ink'
+                                      : 'border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink',
+                                  )}
+                                >
+                                  不限
+                                </button>
+                              </div>
+                            </div>
+                          </Field>
+
+                          <ToggleRow
+                            label="生成 PBR 贴图"
+                            description="输出带基础色 / 法线贴图的 PBR 材质"
+                            checked={gen3dTexture}
+                            onChange={setGen3dTexture}
+                          />
+
+                          <div className="rounded-xl border border-warn/20 bg-warn/6 p-3 text-[11px] leading-relaxed text-ink-2">
+                            <div className="mb-1 flex items-center gap-1.5 font-medium text-warn">
+                              <AlertTriangle size={12.5} />
+                              关于积分消耗
+                            </div>
+                            单次 Image-to-3D 通常消耗 5–20 credits，Text-to-3D 略高。每次生成前 Agent
+                            会给出预计消耗；内置 CC0 素材库（KayKit / Quaternius）完全免费，无需消耗积分。
+                          </div>
+                        </>
+                      ) : null}
+
+                      {gen3dProvider === 'tripo' ? (
+                        <>
+                          <Field label="Tripo3D API Key" hint={gen3dKeyHint}>
+                            <InputWithIcon
+                              icon={KeyRound}
+                              type={showGen3dKey ? 'text' : 'password'}
+                              value={gen3dKey}
+                              onChange={(event) => setGen3dKey(event.target.value)}
+                              placeholder={gen3dKeyPlaceholder}
+                              autoComplete="off"
+                              spellCheck={false}
+                              trailing={
+                                <button
+                                  type="button"
+                                  aria-label={showGen3dKey ? '隐藏密钥' : '显示密钥'}
+                                  onClick={() => setShowGen3dKey((v) => !v)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+                                >
+                                  {showGen3dKey ? <EyeOff size={13} /> : <Eye size={13} />}
+                                </button>
+                              }
+                            />
+                          </Field>
+
+                          <Field label="服务地址" hint="默认 https://api.tripo3d.ai/v2/openapi">
+                            <InputWithIcon
+                              icon={Link2}
+                              value={gen3dBaseUrl}
+                              onChange={(event) => setGen3dBaseUrl(event.target.value)}
+                              placeholder="https://api.tripo3d.ai/v2/openapi"
+                              spellCheck={false}
+                            />
+                          </Field>
+
+                          <Field label="单项目积分上限" hint="留空表示不限 · 超过上限时暂停生成并请求确认">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={10}
+                                value={meshyLimit}
+                                placeholder="不限"
+                                onChange={(event) => setMeshyLimit(event.target.value)}
+                                className={cn(inputBase, 'w-[120px] font-mono')}
+                              />
+                              <div className="flex items-center gap-1.5">
+                                {[50, 100, 200, 500].map((value) => (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => setMeshyLimit(String(value))}
+                                    className={cn(
+                                      'inline-flex h-7 items-center rounded-lg border px-2 font-mono text-[11px] transition-colors',
+                                      meshyLimit.trim() !== '' && Number(meshyLimit) === value
+                                        ? 'border-accent/50 bg-accent/15 text-accent-ink'
+                                        : 'border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink',
+                                    )}
+                                  >
+                                    {value}
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => setMeshyLimit('')}
+                                  className={cn(
+                                    'inline-flex h-7 items-center rounded-lg border px-2 text-[11px] transition-colors',
+                                    meshyLimit.trim() === ''
+                                      ? 'border-accent/50 bg-accent/15 text-accent-ink'
+                                      : 'border-hairline bg-card text-ink-2 hover:border-hairline-strong hover:text-ink',
+                                  )}
+                                >
+                                  不限
+                                </button>
+                              </div>
+                            </div>
+                          </Field>
+
+                          <ToggleRow
+                            label="生成 PBR 贴图"
+                            description="输出带基础色 / 法线贴图的 PBR 材质"
+                            checked={gen3dTexture}
+                            onChange={setGen3dTexture}
+                          />
+                        </>
+                      ) : null}
+
+                      {gen3dProvider === 'custom' ? (
+                        <>
+                          <Field label="接口地址" hint="例如 http://127.0.0.1:8081/generate">
+                            <InputWithIcon
+                              icon={Link2}
+                              value={gen3dBaseUrl}
+                              onChange={(event) => setGen3dBaseUrl(event.target.value)}
+                              placeholder="http://127.0.0.1:8081/generate"
+                              spellCheck={false}
+                            />
+                          </Field>
+
+                          <Field label="Bearer 令牌（可选）" hint={gen3dKeyHint}>
+                            <InputWithIcon
+                              icon={KeyRound}
+                              type={showGen3dKey ? 'text' : 'password'}
+                              value={gen3dKey}
+                              onChange={(event) => setGen3dKey(event.target.value)}
+                              placeholder={gen3dKeyPlaceholder}
+                              autoComplete="off"
+                              spellCheck={false}
+                              trailing={
+                                <button
+                                  type="button"
+                                  aria-label={showGen3dKey ? '隐藏密钥' : '显示密钥'}
+                                  onClick={() => setShowGen3dKey((v) => !v)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+                                >
+                                  {showGen3dKey ? <EyeOff size={13} /> : <Eye size={13} />}
+                                </button>
+                              }
+                            />
+                          </Field>
+
+                          <ToggleRow
+                            label="请求生成贴图"
+                            description="向接口传递 texture: true"
+                            checked={gen3dTexture}
+                            onChange={setGen3dTexture}
+                          />
+
+                          <div className="rounded-xl border border-hairline bg-canvas/40 px-3 py-2.5 font-mono text-[10.5px] leading-relaxed text-ink-3">
+                            POST JSON {'{image, prompt, texture, type: "glb"}'}
+                            ，支持直接返回 .glb 二进制或 JSON 中的 glb_url / glb_base64。
+                          </div>
+                        </>
+                      ) : null}
+
+                      {gen3dProvider !== 'hunyuan3d' && gen3dProvider !== 'meshy' && gen3dProvider !== 'tripo' && gen3dProvider !== 'custom' ? (
+                        <div className="rounded-xl border border-hairline bg-canvas/40 px-3 py-2.5 text-[11px] leading-relaxed text-ink-3">
+                          当前服务处于模拟模式。选择上方任意一个 3D 生成服务即可切换为真实生成。
+                        </div>
+                      ) : null}
                     </Tabs.Content>
 
                     {/* ── Env tab ── */}
@@ -735,6 +1111,33 @@ export function SettingsModal({
                         ? (() => {
                             const okString = (value: string | undefined) =>
                               Boolean(value && value.trim() && !/not found|missing|未找到|未安装|不可用|error|failed/i.test(value));
+                            const env3dLabel = check.gen3d_provider_label || gen3dProviderLabel;
+                            const env3dStatus = (check.gen3d_status ?? '').trim();
+                            const env3dConfigured = check.gen3d_configured ?? check.meshy_configured;
+                            const env3dValue = env3dStatus
+                              ? env3dLabel
+                                ? `${env3dLabel} · ${env3dStatus}`
+                                : env3dStatus
+                              : gen3dIsMock
+                                ? `${env3dLabel} · 模拟模式 (Mock)`
+                                : env3dConfigured
+                                  ? env3dLabel
+                                    ? `${env3dLabel} · 已配置`
+                                    : '已配置'
+                                  : env3dLabel
+                                    ? `${env3dLabel} · 未配置（不影响使用内置 CC0 素材）`
+                                    : '未配置（不影响使用内置 CC0 素材）';
+                            const env3dState: 'ok' | 'warn' | 'bad' = gen3dIsMock
+                              ? 'ok'
+                              : check.gen3d_configured === true
+                                ? 'ok'
+                                : check.gen3d_configured === false
+                                  ? 'warn'
+                                  : env3dStatus && /已连通|已配置|就绪|可用|ok|ready|connected|self.hosted/i.test(env3dStatus)
+                                    ? 'ok'
+                                    : env3dConfigured
+                                      ? 'ok'
+                                      : 'warn';
                             const rows: Array<{
                               label: string;
                               value: string;
@@ -770,13 +1173,9 @@ export function SettingsModal({
                                 state: llmIsMock || check.llm_configured ? 'ok' : 'warn',
                               },
                               {
-                                label: 'Meshy 3D',
-                                value: meshyIsMock
-                                  ? '模拟模式 (Mock) · 本地模拟生成'
-                                  : check.meshy_configured
-                                    ? '已配置 API Key'
-                                    : '未配置（不影响使用内置 CC0 素材）',
-                                state: meshyIsMock || check.meshy_configured ? 'ok' : 'warn',
+                                label: '3D 生成服务',
+                                value: env3dValue,
+                                state: env3dState,
                               },
                               {
                                 label: '配置文件',

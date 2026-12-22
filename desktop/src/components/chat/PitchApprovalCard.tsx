@@ -61,6 +61,17 @@ export function PitchApprovalCard({
   const heroName = heroAsset?.zh_name || heroAsset?.name || heroLabel(card.hero);
   const kitName = kitLabel(card.kit);
   const credits = Math.max(0, Math.round(card.estimated_credits || 0));
+  const provider3d = (card.provider_3d ?? '').trim().toLowerCase();
+  const provider3dLabel = (card.provider_3d_label ?? '').trim();
+  const isSelfHosted3d = provider3d === 'hunyuan3d' || provider3d === 'custom';
+  const creditBadge = isSelfHosted3d
+    ? { text: `${provider3dLabel || '自部署 3D'} · 0 积分`, tone: 'border-ok/25 bg-ok/10 text-ok' }
+    : credits > 0
+      ? {
+          text: provider3dLabel ? `${provider3dLabel} · ~${credits} 积分` : `预计 ${credits} 积分`,
+          tone: 'border-warn/25 bg-warn/10 text-warn',
+        }
+      : { text: '复用内置素材 · 0 积分', tone: 'border-hairline bg-card-2 text-ink-3' };
 
   const submitApprove = async () => {
     if (submitting || resolved) return;
@@ -196,13 +207,11 @@ export function PitchApprovalCard({
           <span
             className={cn(
               'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
-              credits > 0
-                ? 'border-warn/25 bg-warn/10 text-warn'
-                : 'border-hairline bg-card-2 text-ink-3',
+              creditBadge.tone,
             )}
           >
             <Zap size={10.5} />
-            {credits > 0 ? `预计 ${credits} Meshy credits` : '无需 Meshy credits'}
+            {creditBadge.text}
           </span>
         </div>
 

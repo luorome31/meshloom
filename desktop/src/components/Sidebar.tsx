@@ -258,7 +258,7 @@ export function Sidebar({
                   待配置密钥
                 </span>
               ) : (
-                <span className="ml-auto text-[10px] text-ink-3">模型 · Meshy · 环境</span>
+                <span className="ml-auto text-[10px] text-ink-3">模型 · 3D 服务 · 环境</span>
               )}
             </button>
           </div>

@@ -19,6 +19,14 @@ export interface SettingsResponse {
   theme: string;
   llm_mode?: string;
   meshy_mode?: string;
+  gen3d_provider?: string;
+  gen3d_base_url?: string;
+  gen3d_texture?: boolean;
+  gen3d_async_mode?: boolean;
+  has_gen3d_key?: boolean;
+  gen3d_mode?: string;
+  gen3d_provider_label?: string;
+  gen3d_effective_url?: string;
   settings_path?: string;
 }
 
@@ -31,6 +39,11 @@ export interface SettingsPatch {
   meshy_limit_credits?: number | null;
   auto_approve_plan?: boolean;
   theme?: string;
+  gen3d_provider?: string;
+  gen3d_base_url?: string;
+  gen3d_api_key?: string;
+  gen3d_texture?: boolean;
+  gen3d_async_mode?: boolean;
 }
 
 export interface CheckResponse {
@@ -42,6 +55,11 @@ export interface CheckResponse {
   meshy_configured: boolean;
   llm_mode?: string;
   meshy_mode?: string;
+  gen3d_provider?: string;
+  gen3d_provider_label?: string;
+  gen3d_mode?: string;
+  gen3d_configured?: boolean;
+  gen3d_status?: string;
   settings_path?: string;
 }
 
@@ -272,6 +290,8 @@ export interface PitchCardData {
   flavors: string[];
   estimated_credits: number;
   requires_approval: boolean;
+  provider_3d?: string;
+  provider_3d_label?: string;
   resolved?: 'approved' | 'feedback' | null;
 }
 
