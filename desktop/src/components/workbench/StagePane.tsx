@@ -242,54 +242,55 @@ export function StagePane({
           </button>
         </Tip>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 pl-1">
           {previewUrl ? (
-            <div
-              title="当前 WebGL 预览状态"
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[10.5px] text-ink-2"
-            >
-              <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  build?.ok === false ? 'bg-danger' : 'bg-ok',
-                )}
-              />
-              <span className="font-mono font-medium text-ink">{currentEntry?.label ?? 'v0'}</span>
-              <span className="text-ink-3">{build?.ok === false ? '构建存在问题' : 'WebGL 预览运行中'}</span>
-            </div>
+            <Tip label={build?.ok === false ? '当前构建存在问题' : `${currentEntry?.label ?? 'v0'} WebGL 预览运行中`} side="bottom">
+              <div className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[10.5px] text-ink-2">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    build?.ok === false ? 'bg-danger' : 'bg-ok',
+                  )}
+                />
+                <span className="font-mono font-medium text-ink">{currentEntry?.label ?? 'v0'}</span>
+                <span className="hidden text-ink-3 2xl:inline">{build?.ok === false ? '异常' : '运行中'}</span>
+              </div>
+            </Tip>
           ) : null}
           {screenshot ? (
             <Tip label="查看 Visual QA 视觉自检快照" side="bottom">
               <button
                 type="button"
                 onClick={() => onPreviewImage(screenshot, 'Visual QA 视觉自检截图')}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[11px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-hairline bg-card px-2 text-[11px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
               >
                 <ImageIcon size={12} />
-                视觉快照
+                快照
               </button>
             </Tip>
           ) : null}
           <Tip label="重载 WebGL 预览" side="bottom">
             <button
               type="button"
+              aria-label="重载 WebGL 预览"
               disabled={!project}
               onClick={onReloadPreview}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11.5px] text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35"
             >
               <RotateCcw size={12.5} />
-              重载预览
             </button>
           </Tip>
-          <button
-            type="button"
-            disabled={!project || nativePlaying}
-            onClick={onNativePlay}
-            className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent/30 bg-accent/15 px-2.5 text-[11.5px] font-medium text-accent-ink transition-colors hover:bg-accent/25 disabled:opacity-40"
-          >
-            {nativePlaying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-            原生 Godot 极速试玩
-          </button>
+          <Tip label="使用本地 Godot 桌面窗口极速试玩" side="bottom">
+            <button
+              type="button"
+              disabled={!project || nativePlaying}
+              onClick={onNativePlay}
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent/30 bg-accent/15 px-2.5 text-[11.5px] font-medium text-accent-ink transition-colors hover:bg-accent/25 disabled:opacity-40"
+            >
+              {nativePlaying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
+              原生试玩
+            </button>
+          </Tip>
         </div>
       </div>
 
