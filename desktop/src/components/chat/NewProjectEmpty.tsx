@@ -1,0 +1,170 @@
+import { Check, RefreshCw, Sparkles } from 'lucide-react';
+import type { AssetItem, StarterKit } from '../../types';
+import { assetDisplayName, assetThumbnail, findAssetMatch } from '../../lib/format';
+import { cn, truncate } from '../../lib/utils';
+import { AssetThumb } from '../ui/AssetThumb';
+import { Composer, type ComposerProps } from './Composer';
+
+interface NewProjectEmptyProps {
+  backendOnline: boolean | null;
+  assets: AssetItem[];
+  starters: StarterKit[];
+  startersLoading: boolean;
+  startersError: string | null;
+  onRetryStarters: () => void;
+  selectedStarterId: string | null;
+  onSelectStarter: (id: string | null) => void;
+  composer: Omit<ComposerProps, 'variant' | 'canSendEmpty'>;
+}
+
+export function NewProjectEmpty({
+  backendOnline,
+  assets,
+  starters,
+  startersLoading,
+  startersError,
+  onRetryStarters,
+  selectedStarterId,
+  onSelectStarter,
+  composer,
+}: NewProjectEmptyProps) {
+  const selectedStarter = starters.find((starter) => starter.id === selectedStarterId) ?? null;
+
+  const statusTone =
+    backendOnline === true
+      ? 'bg-ok'
+      : backendOnline === false
+        ? 'bg-warn'
+        : 'bg-ink-3';
+  const statusText =
+    backendOnline === true
+      ? '本地 Godot 4.4.1 · Agent 工具链就绪'
+      : backendOnline === false
+        ? '正在连接本地服务…（自动重试中）'
+        : '正在检查本地服务…';
+
+  return (
+    <div className="panel-glow relative min-h-0 flex-1 overflow-y-auto">
+      <div className="dot-grid pointer-events-none absolute inset-0 opacity-[0.35] mask-fade-edges" />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[740px] flex-col justify-center px-6 py-10">
+        {/* Status eyebrow */}
+        <div className="mb-6 flex justify-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card/70 px-3 py-1 text-[11px] text-ink-2 backdrop-blur-sm">
+            <span className={cn('h-1.5 w-1.5 rounded-full', statusTone, backendOnline === null && 'animate-pulse-soft')} />
+            {statusText}
+          </div>
+        </div>
+
+        <h1 className="text-balance text-center text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink">
+          把一句话，变成可玩的 3D 世界
+        </h1>
+        <p className="mx-auto mt-2.5 max-w-[500px] text-balance text-center text-[13px] leading-relaxed text-ink-2">
+          描述你的想法，造境台会加载技能、检索 CC0 素材，并驱动 Godot 完成搭建、构建与视觉自检。
+        </p>
+
+        {/* Hero composer */}
+        <div className="mt-7">
+          <Composer variant="hero" canSendEmpty={Boolean(selectedStarter)} {...composer} />
+        </div>
+
+        {/* Playable starters */}
+        <div className="mt-8">
+          <div className="mb-2.5 flex items-center justify-between px-0.5">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
+              <Sparkles size={13} className="text-accent-soft" />
+              可玩模板
+            </div>
+            <span className="text-[10.5px] text-ink-3">来自 KayKit CC0 素材 · 点击选中后直接开始</span>
+          </div>
+
+          {startersLoading && starters.length === 0 ? (
+            <div className="grid grid-cols-3 gap-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="overflow-hidden rounded-xl border border-hairline bg-card">
+                  <div className="skeleton aspect-[16/10] w-full" />
+                  <div className="space-y-2 p-3">
+                    <div className="skeleton h-2.5 w-20 rounded" />
+                    <div className="skeleton h-2 w-28 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : startersError && starters.length === 0 ? (
+            <div className="flex items-center justify-between rounded-xl border border-dashed border-hairline bg-card/50 px-3.5 py-3 text-[12px] text-ink-3">
+              <span>模板加载失败：{truncate(startersError, 60)}</span>
+              <button
+                type="button"
+                onClick={onRetryStarters}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] text-accent-soft transition-colors hover:bg-accent/10"
+              >
+                <RefreshCw size={11.5} />
+                重试
+              </button>
+            </div>
+          ) : starters.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-hairline bg-card/40 px-3.5 py-3 text-center text-[12px] text-ink-3">
+              暂无可用模板，直接描述你的想法即可开始
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-3">
+              {starters.slice(0, 3).map((starter) => {
+                const selected = starter.id === selectedStarterId;
+                const heroAsset = findAssetMatch(starter.hero_asset_id, assets);
+                const thumb = heroAsset ? assetThumbnail(heroAsset) : undefined;
+                const heroName = heroAsset ? assetDisplayName(heroAsset) : starter.hero_asset_id;
+                return (
+                  <button
+                    key={starter.id}
+                    type="button"
+                    onClick={() => onSelectStarter(selected ? null : starter.id)}
+                    aria-pressed={selected}
+                    className={cn(
+                      'group relative overflow-hidden rounded-xl border bg-card text-left transition-all duration-200',
+                      selected
+                        ? 'border-accent/70 shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent),0_16px_36px_-22px_rgba(0,0,0,0.8)]'
+                        : 'border-hairline hover:-translate-y-0.5 hover:border-hairline-strong hover:bg-card-2 hover:shadow-[0_16px_36px_-24px_rgba(0,0,0,0.8)]',
+                    )}
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden border-b border-hairline bg-[radial-gradient(ellipse_80%_80%_at_50%_30%,rgba(129,140,248,0.18),transparent_65%),var(--card-2)]">
+                      <AssetThumb
+                        src={thumb}
+                        alt={starter.title}
+                        iconSize={22}
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                      <span className="absolute left-2 top-2 rounded-full border border-white/10 bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
+                        {starter.theme || '模板'}
+                      </span>
+                      {selected ? (
+                        <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white shadow-md">
+                          <Check size={12} strokeWidth={2.8} />
+                        </span>
+                      ) : null}
+                      <span className="absolute bottom-2 left-2.5 max-w-[85%] truncate text-[10px] text-white/70">
+                        {heroName}
+                      </span>
+                    </div>
+                    <div className="p-3">
+                      <div className="truncate text-[12.5px] font-medium text-ink">{starter.title}</div>
+                      <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-3">
+                        {starter.subtitle || starter.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {selectedStarter ? (
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-accent-ink">
+              <Check size={12} />
+              已选择「{selectedStarter.title}」，点击发送即可开始搭建，也可以补充你的想法
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

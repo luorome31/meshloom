@@ -1,0 +1,689 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import {
+  Box,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  FileCode2,
+  FileDiff,
+  FileText,
+  Folder,
+  FolderOpen,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import type { DiffLine, FileNode, ProjectState, VersionEntry } from '../../types';
+import { api, errorMessage } from '../../lib/api';
+import {
+  normalizeFileTree,
+  parseDiff,
+} from '../../lib/format';
+import { cn, copyText } from '../../lib/utils';
+import { menuContent, menuItem } from '../../lib/styles';
+import { Tip } from '../ui/Tooltip';
+
+interface FilesInspectorProps {
+  project: ProjectState | null;
+  versions: VersionEntry[];
+  refreshKey: number;
+}
+
+function flattenFiles(nodes: FileNode[], out: string[] = []): string[] {
+  for (const node of nodes) {
+    if (node.type === 'file') out.push(node.path);
+    else if (node.children) flattenFiles(node.children, out);
+  }
+  return out;
+}
+
+function fileIcon(path: string): ReactNode {
+  if (/\.(gd)$/i.test(path)) return <FileCode2 size={12.5} className="text-accent-soft/85" />;
+  if (/\.(tscn|tres|godot|cfg|import)$/i.test(path)) return <FileText size={12.5} className="text-ink-3" />;
+  if (/\.(png|jpe?g|webp|svg|bmp)$/i.test(path)) return <ImageIcon size={12.5} className="text-ink-3" />;
+  if (/\.(glb|gltf|obj|fbx)$/i.test(path)) return <Box size={12.5} className="text-warn/80" />;
+  return <FileText size={12.5} className="text-ink-3" />;
+}
+
+const GD_KEYWORDS = new Set([
+  'func',
+  'var',
+  'const',
+  'extends',
+  'class_name',
+  'signal',
+  'enum',
+  'static',
+  'if',
+  'elif',
+  'else',
+  'for',
+  'while',
+  'match',
+  'return',
+  'await',
+  'yield',
+  'pass',
+  'break',
+  'continue',
+  'and',
+  'or',
+  'not',
+  'in',
+  'is',
+  'as',
+  'true',
+  'false',
+  'null',
+  'self',
+  'super',
+  'preload',
+  'load',
+  'onready',
+  'export',
+  'class',
+  'assert',
+  'breakpoint',
+]);
+
+const GD_TOKEN_RE =
+  /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Za-z_]\w*)|\b([A-Za-z_]\w*)\b|(\b\d+(?:\.\d+)?\b)|(\$[A-Za-z0-9_/]+|%[A-Za-z_]\w*)/g;
+
+function highlightGdLine(line: string): ReactNode {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  GD_TOKEN_RE.lastIndex = 0;
+  while ((match = GD_TOKEN_RE.exec(line)) !== null) {
+    if (match.index > last) out.push(line.slice(last, match.index));
+    const [token, comment, str, annotation, word, num, nodePath] = match;
+    if (comment) {
+      out.push(<span key={key++} className="italic text-ink-3">{comment}</span>);
+    } else if (str) {
+      out.push(<span key={key++} className="text-ok/90">{str}</span>);
+    } else if (annotation) {
+      out.push(<span key={key++} className="text-warn/90">{annotation}</span>);
+    } else if (word) {
+      out.push(
+        <span key={key++} className={GD_KEYWORDS.has(word) ? 'text-accent-soft' : 'text-ink'}>
+          {word}
+        </span>,
+      );
+    } else if (num) {
+      out.push(<span key={key++} className="text-warn/90">{num}</span>);
+    } else if (nodePath) {
+      out.push(<span key={key++} className="text-accent-ink">{nodePath}</span>);
+    } else {
+      out.push(token);
+    }
+    last = match.index + token.length;
+  }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
+}
+
+function highlightSceneLine(line: string): ReactNode {
+  const trimmed = line.trim();
+  if (trimmed.startsWith(';') || trimmed.startsWith('#')) {
+    return <span className="italic text-ink-3">{line}</span>;
+  }
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    return <span className="text-accent-soft">{line}</span>;
+  }
+  const out: ReactNode[] = [];
+  const re = /("[^"]*")|(\b(?:true|false|null)\b|\b\d+(?:\.\d+)?\b)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = re.exec(line)) !== null) {
+    if (match.index > last) out.push(line.slice(last, match.index));
+    out.push(
+      <span key={key++} className={match[1] ? 'text-ok/90' : 'text-warn/90'}>
+        {match[0]}
+      </span>,
+    );
+    last = match.index + match[0].length;
+  }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
+}
+
+function highlightLine(line: string, path: string): ReactNode {
+  if (/\.(gd)$/i.test(path)) return highlightGdLine(line);
+  if (/\.(tscn|tres|godot|cfg|import)$/i.test(path)) return highlightSceneLine(line);
+  return line;
+}
+
+function TreeRow({
+  node,
+  depth,
+  expanded,
+  onToggle,
+  selectedPath,
+  onSelect,
+}: {
+  node: FileNode;
+  depth: number;
+  expanded: Record<string, boolean>;
+  onToggle: (path: string) => void;
+  selectedPath: string | null;
+  onSelect: (path: string) => void;
+}) {
+  const pad = 8 + depth * 12;
+
+  if (node.type === 'dir') {
+    const isOpen = expanded[node.path] !== false;
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => onToggle(node.path)}
+          className="flex h-7 w-full items-center gap-1 rounded-md pr-2 text-left text-[12px] text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+          style={{ paddingLeft: pad }}
+        >
+          {isOpen ? (
+            <ChevronDown size={12} className="shrink-0 text-ink-3" />
+          ) : (
+            <ChevronRight size={12} className="shrink-0 text-ink-3" />
+          )}
+          {isOpen ? (
+            <FolderOpen size={13} className="shrink-0 text-ink-3" />
+          ) : (
+            <Folder size={13} className="shrink-0 text-ink-3" />
+          )}
+          <span className="truncate font-medium">{node.name}</span>
+        </button>
+        {isOpen && node.children
+          ? node.children.map((child) => (
+              <TreeRow
+                key={child.path}
+                node={child}
+                depth={depth + 1}
+                expanded={expanded}
+                onToggle={onToggle}
+                selectedPath={selectedPath}
+                onSelect={onSelect}
+              />
+            ))
+          : null}
+      </div>
+    );
+  }
+
+  const active = selectedPath === node.path;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(node.path)}
+      className={cn(
+        'flex h-7 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[12px] transition-colors',
+        active ? 'bg-active font-medium text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink',
+      )}
+      style={{ paddingLeft: pad + 14 }}
+      title={node.path}
+    >
+      {fileIcon(node.path)}
+      <span className="truncate">{node.name}</span>
+    </button>
+  );
+}
+
+export function FilesInspector({ project, versions, refreshKey }: FilesInspectorProps) {
+  const [tree, setTree] = useState<FileNode[]>([]);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeError, setTreeError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [content, setContent] = useState<string>('');
+  const [fileLoading, setFileLoading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'file' | 'diff'>('file');
+  const [diffCommit, setDiffCommit] = useState<string>('');
+  const [diffText, setDiffText] = useState<string>('');
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const projectIdRef = useRef<string | null>(null);
+
+  const projectId = project?.id ?? null;
+  const currentVersion = useMemo(
+    () => versions.find((entry) => entry.isCurrent) ?? versions[versions.length - 1] ?? null,
+    [versions],
+  );
+  const selectedVersion = useMemo(
+    () => versions.find((entry) => entry.commit === diffCommit) ?? currentVersion,
+    [versions, diffCommit, currentVersion],
+  );
+
+  const loadTree = useCallback(async () => {
+    if (!projectId) return;
+    setTreeLoading(true);
+    setTreeError(null);
+    try {
+      const raw = await api.getFiles(projectId);
+      const next = normalizeFileTree(raw);
+      if (projectIdRef.current !== projectId) return;
+      setTree(next);
+      const files = flattenFiles(next);
+      setSelectedPath((prev) => {
+        if (prev && files.includes(prev)) return prev;
+        if (files.includes('main.gd')) return 'main.gd';
+        return files[0] ?? null;
+      });
+    } catch (err) {
+      if (projectIdRef.current === projectId) setTreeError(errorMessage(err));
+    } finally {
+      if (projectIdRef.current === projectId) setTreeLoading(false);
+    }
+  }, [projectId]);
+
+  // Reset when switching projects
+  useEffect(() => {
+    projectIdRef.current = projectId;
+    setTree([]);
+    setTreeError(null);
+    setExpanded({});
+    setSelectedPath(null);
+    setContent('');
+    setFileError(null);
+    setDiffText('');
+    setDiffError(null);
+    setMode('file');
+    setDiffCommit('');
+    if (projectId) void loadTree();
+  }, [projectId, loadTree]);
+
+  // Reload tree when build/run updates files
+  useEffect(() => {
+    if (!projectId || refreshKey === 0) return;
+    void loadTree();
+  }, [refreshKey, projectId, loadTree]);
+
+  // Default diff commit
+  useEffect(() => {
+    if (!diffCommit && currentVersion?.commit) setDiffCommit(currentVersion.commit);
+    if (diffCommit && versions.length > 0 && !versions.some((entry) => entry.commit === diffCommit)) {
+      setDiffCommit(currentVersion?.commit ?? '');
+    }
+  }, [diffCommit, currentVersion, versions]);
+
+  // Load file content
+  const selectedPathRef = useRef<string | null>(null);
+  selectedPathRef.current = selectedPath;
+  const loadFile = useCallback(
+    async (path: string) => {
+      if (!projectId) return;
+      setFileLoading(true);
+      setFileError(null);
+      try {
+        const res = await api.getFile(projectId, path);
+        if (projectIdRef.current !== projectId || selectedPathRef.current !== path) return;
+        setContent(res.content ?? '');
+      } catch (err) {
+        if (projectIdRef.current === projectId && selectedPathRef.current === path) {
+          setFileError(errorMessage(err));
+          setContent('');
+        }
+      } finally {
+        if (projectIdRef.current === projectId && selectedPathRef.current === path) setFileLoading(false);
+      }
+    },
+    [projectId],
+  );
+
+  useEffect(() => {
+    if (!selectedPath) {
+      setContent('');
+      setFileError(null);
+      return;
+    }
+    void loadFile(selectedPath);
+  }, [selectedPath, refreshKey, loadFile]);
+
+  // Load diff
+  useEffect(() => {
+    if (!projectId || mode !== 'diff' || !selectedVersion?.commit) return;
+    let cancelled = false;
+    setDiffLoading(true);
+    setDiffError(null);
+    api
+      .getDiff(projectId, selectedVersion.commit)
+      .then((res) => {
+        if (cancelled) return;
+        setDiffText(res.diff ?? '');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setDiffError(errorMessage(err));
+        setDiffText('');
+      })
+      .finally(() => {
+        if (!cancelled) setDiffLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, mode, selectedVersion?.commit, refreshKey]);
+
+  const diffLines = useMemo<DiffLine[]>(() => parseDiff(diffText), [diffText]);
+  const lineCount = useMemo(() => (content ? content.split('\n').length : 0), [content]);
+  const codeLines = useMemo(() => (content ? content.split('\n') : []), [content]);
+
+  const handleSelectFile = (path: string) => {
+    setSelectedPath(path);
+    setMode('file');
+  };
+
+  const handleCopy = () => {
+    if (!content) return;
+    void copyText(content).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
+  if (!project) {
+    return (
+      <div className="relative flex h-full flex-col items-center justify-center overflow-hidden px-8 text-center">
+        <div className="studio-grid pointer-events-none absolute inset-0 opacity-40 mask-fade-edges" />
+        <div className="relative flex flex-col items-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline bg-card text-ink-2">
+            <FileCode2 size={20} />
+          </span>
+          <div className="mt-4 text-[14px] font-medium text-ink">工程文件</div>
+          <p className="mt-1.5 max-w-[300px] text-[12px] leading-relaxed text-ink-3">
+            选择或新建项目后，可以在这里浏览 work/ 目录、查看 GDScript 与场景源码，并对比每次构建的 Git 版本差异。
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0">
+      {/* File tree */}
+      <aside className="flex w-[184px] shrink-0 flex-col border-r border-hairline bg-panel/50">
+        <div className="flex h-10 shrink-0 items-center justify-between border-b border-hairline pl-3 pr-2">
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-ink-3">work/</span>
+          <Tip label="刷新文件树" side="bottom">
+            <button
+              type="button"
+              aria-label="刷新文件树"
+              onClick={() => void loadTree()}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+            >
+              <RefreshCw size={12} className={cn(treeLoading && 'animate-spin')} />
+            </button>
+          </Tip>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-1 py-1.5">
+          {treeLoading && tree.length === 0 ? (
+            <div className="space-y-2 px-2 pt-1.5">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton h-2.5 rounded" style={{ width: `${52 + ((i * 17) % 38)}%` }} />
+              ))}
+            </div>
+          ) : treeError && tree.length === 0 ? (
+            <div className="px-2 py-3 text-[11px] leading-relaxed text-danger">
+              {treeError}
+              <button
+                type="button"
+                onClick={() => void loadTree()}
+                className="mt-1.5 block text-accent-soft hover:text-accent-ink"
+              >
+                重试
+              </button>
+            </div>
+          ) : tree.length === 0 ? (
+            <div className="px-2 py-3 text-[11px] leading-relaxed text-ink-3">work/ 目录为空</div>
+          ) : (
+            tree.map((node) => (
+              <TreeRow
+                key={node.path}
+                node={node}
+                depth={0}
+                expanded={expanded}
+                onToggle={(path) => setExpanded((prev) => ({ ...prev, [path]: prev[path] === false }))}
+                selectedPath={selectedPath}
+                onSelect={handleSelectFile}
+              />
+            ))
+          )}
+        </div>
+      </aside>
+
+      {/* Main viewer */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Toolbar */}
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-hairline bg-panel/60 px-2.5">
+          {mode === 'file' ? (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[11.5px] text-ink-2">
+              <FileCode2 size={13} className="shrink-0 text-ink-3" />
+              <span className="truncate font-mono">{selectedPath ?? '未选择文件'}</span>
+              {lineCount > 0 ? (
+                <span className="shrink-0 font-mono text-[10px] text-ink-3">· {lineCount} 行</span>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] text-ink-2">
+                <FileDiff size={13} className="text-ink-3" />
+                版本差异
+              </span>
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button
+                    type="button"
+                    disabled={versions.length === 0}
+                    className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[11.5px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink disabled:opacity-40"
+                  >
+                    <span className="font-mono font-medium text-ink">{selectedVersion?.label ?? 'v0'}</span>
+                    {selectedVersion?.short ? (
+                      <span className="font-mono text-[10.5px] text-ink-3">{selectedVersion.short}</span>
+                    ) : null}
+                    <ChevronDown size={11} className="text-ink-3" />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={8}
+                    className={cn(menuContent, 'max-h-[300px] w-[280px] overflow-y-auto')}
+                  >
+                    {[...versions].reverse().map((entry) => (
+                      <DropdownMenu.Item
+                        key={entry.commit || entry.label}
+                        className={cn(menuItem, 'items-start gap-2 py-1.5')}
+                        onSelect={() => setDiffCommit(entry.commit)}
+                      >
+                        <span
+                          className={cn(
+                            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                            selectedVersion?.commit === entry.commit
+                              ? 'border-accent bg-accent text-white'
+                              : 'border-hairline-strong text-transparent',
+                          )}
+                        >
+                          <Check size={10} strokeWidth={3} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="font-mono text-[11.5px] font-medium text-ink">{entry.label}</span>
+                            <span className="font-mono text-[10px] text-ink-3">{entry.short}</span>
+                            {entry.isCurrent ? (
+                              <span className="ml-auto rounded-full border border-ok/25 bg-ok/10 px-1.5 py-px text-[9.5px] text-ok">
+                                当前
+                              </span>
+                            ) : null}
+                          </span>
+                          {entry.message ? (
+                            <span className="mt-0.5 block truncate text-[11px] font-normal text-ink-3">
+                              {entry.message}
+                            </span>
+                          ) : null}
+                        </span>
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            </div>
+          )}
+
+          <div className="flex shrink-0 items-center gap-1">
+            {mode === 'file' && content ? (
+              <Tip label={copied ? '已复制' : '复制文件内容'} side="bottom">
+                <button
+                  type="button"
+                  aria-label="复制文件内容"
+                  onClick={handleCopy}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
+                >
+                  {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
+                </button>
+              </Tip>
+            ) : null}
+            <div className="flex items-center rounded-lg border border-hairline bg-card p-0.5">
+              <button
+                type="button"
+                onClick={() => setMode('file')}
+                className={cn(
+                  'inline-flex h-6 items-center rounded-md px-2 text-[11px] font-medium transition-colors',
+                  mode === 'file' ? 'bg-active text-ink' : 'text-ink-3 hover:text-ink-2',
+                )}
+              >
+                内容
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('diff')}
+                className={cn(
+                  'inline-flex h-6 items-center rounded-md px-2 text-[11px] font-medium transition-colors',
+                  mode === 'diff' ? 'bg-active text-ink' : 'text-ink-3 hover:text-ink-2',
+                )}
+              >
+                差异
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Viewer body */}
+        {mode === 'file' ? (
+          <div className="min-h-0 flex-1 overflow-auto bg-code">
+            {fileLoading && !content ? (
+              <div className="space-y-2.5 p-4">
+                {[72, 54, 84, 40, 66, 58, 78, 48].map((width, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="skeleton h-2 w-5 shrink-0 rounded" />
+                    <div className="skeleton h-2.5 rounded" style={{ width: `${width}%` }} />
+                  </div>
+                ))}
+              </div>
+            ) : fileError ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+                <X size={18} className="text-danger" />
+                <div className="text-[12px] text-ink">读取文件失败</div>
+                <div className="max-w-[300px] break-words text-[11px] leading-relaxed text-ink-3">{fileError}</div>
+                {selectedPath ? (
+                  <button
+                    type="button"
+                    onClick={() => void loadFile(selectedPath)}
+                    className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-[11.5px] text-ink hover:bg-card-2"
+                  >
+                    <RefreshCw size={12} />
+                    重试
+                  </button>
+                ) : null}
+              </div>
+            ) : !selectedPath ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-3">
+                <FileCode2 size={20} />
+                <span className="text-[12px]">从左侧选择一个文件查看内容</span>
+              </div>
+            ) : (
+              <div className="min-w-max py-3 pr-4 font-mono text-[12px] leading-[1.7]">
+                {codeLines.map((line, index) => (
+                  <div key={index} className="flex hover:bg-hover/60">
+                    <span className="w-11 shrink-0 select-none pr-3 text-right text-[11px] tabular-nums text-ink-3/65">
+                      {index + 1}
+                    </span>
+                    <span className="whitespace-pre pl-1 pr-2 text-ink/90">
+                      {highlightLine(line, selectedPath) || ' '}
+                    </span>
+                  </div>
+                ))}
+                {fileLoading ? (
+                  <div className="flex items-center gap-2 px-4 pt-2 text-[11px] text-ink-3">
+                    <Loader2 size={12} className="animate-spin" />
+                    正在刷新…
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-auto bg-code">
+            {diffLoading ? (
+              <div className="space-y-2.5 p-4">
+                {[64, 48, 76, 58, 38, 70].map((width, i) => (
+                  <div key={i} className="skeleton h-2.5 rounded" style={{ width: `${width}%` }} />
+                ))}
+              </div>
+            ) : diffError ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+                <X size={18} className="text-danger" />
+                <div className="text-[12px] text-ink">读取版本差异失败</div>
+                <div className="max-w-[300px] break-words text-[11px] leading-relaxed text-ink-3">{diffError}</div>
+              </div>
+            ) : versions.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-3">
+                <FileDiff size={20} />
+                <span className="text-[12px]">暂无 Git 版本记录</span>
+              </div>
+            ) : diffLines.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-ink-3">
+                <FileDiff size={20} />
+                <span className="text-[12px]">该版本没有可显示的差异</span>
+              </div>
+            ) : (
+              <div className="min-w-max py-2 font-mono text-[11.5px] leading-[1.7]">
+                {diffLines.map((line, index) => {
+                  const rowTone =
+                    line.kind === 'add'
+                      ? 'bg-ok/10 text-ok'
+                      : line.kind === 'del'
+                        ? 'bg-danger/10 text-danger'
+                        : line.kind === 'hunk'
+                          ? 'bg-accent/10 text-accent-ink'
+                          : line.kind === 'meta'
+                            ? 'bg-card/50 text-ink-3'
+                            : 'text-ink-2';
+                  const sign = line.kind === 'add' ? '+' : line.kind === 'del' ? '-' : line.kind === 'ctx' ? ' ' : '';
+                  return (
+                    <div key={index} className={cn('flex', rowTone)}>
+                      <span className="w-10 shrink-0 select-none pr-2 text-right text-[10.5px] tabular-nums opacity-55">
+                        {line.kind === 'ctx' || line.kind === 'del' ? (line.oldNo ?? '') : ''}
+                      </span>
+                      <span className="w-10 shrink-0 select-none pr-2 text-right text-[10.5px] tabular-nums opacity-55">
+                        {line.kind === 'ctx' || line.kind === 'add' ? (line.newNo ?? '') : ''}
+                      </span>
+                      <span className="w-4 shrink-0 select-none text-center font-medium opacity-80">{sign}</span>
+                      <span className="whitespace-pre pl-1 pr-5">{line.text || ' '}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
