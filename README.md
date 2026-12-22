@@ -4,10 +4,18 @@
 
 ## 架构概览
 
-- **Electron 桌面工作室**（`desktop/`）：Electron + React 19 + TypeScript + Vite + Tailwind CSS v4 + Three.js。左侧项目列表与设置入口，中间对话流（`ToolTraceGroup` 工具轨迹、`PitchApprovalCard` 方案确认卡片、支持参考图与 `@asset` 的输入框），右侧可调整工作台（3D 舞台、素材与角色库、工程文件与 Git Diff、构建日志）。Electron 主进程会自动拉起 Python sidecar。
-- **Python Tool-Use Harness**（`backend/`，FastAPI，默认 `127.0.0.1:8741`）：统一兼容 OpenAI-compatible（`/chat/completions`）与 Anthropic（`/v1/messages`）工具调用；通过 SSE 推送 `run_start`、`tool_start`、`tool_end`、`pitch_card`、`build_update`、`run_done` 等事件，支持方案确认、拒绝与随时停止。
+- **Electron 桌面工作室**（`desktop/`）：Electron + React 19 + TypeScript + Vite + Tailwind CSS v4 + Radix UI + `prompt-kit` Agent 原语 + Three.js。克制暗色/亮色工作室风格，左侧可折叠项目栏，中间对话流（`ChainOfThought` / `Tool` / `TextShimmer` / `PitchApprovalCard` / `@asset` 输入框），右侧可拖拽工作台（3D 舞台 + 一键原生 Godot 试玩、资产与角色库 3D 检视器、工程文件与 Git Diff、构建日志）。Electron 主进程自动拉起 Python sidecar。
+- **Python Tool-Use Harness**（`backend/`，FastAPI，默认 `127.0.0.1:8741`）：统一兼容 OpenAI-compatible（`/chat/completions`）与 Anthropic（`/v1/messages`）工具调用；通过 SSE 推送 `run_start`、`tool_start`、`tool_end`、`pitch_card`、`build_update`、`run_done` 等事件，支持内联方案修订、确认与随时停止。
 - **6 个 Godot 4.4 领域技能**（`skills/`）：`godot44-webgl-craft`、`glb-asset-integration`、`game-feel-juice`、`archetype-adventure`、`archetype-driving`、`visual-qa-loop`，由 Agent 按需通过 `load_skill` 加载。
-- **39 个 CC0 3D 素材**（`assets_library/`）：来自 KayKit 与 Quaternius 的自包含 `.glb` 模型及统一 512×512 影棚缩略图，支持按分类 / 主题 / 关键词 / 来源搜索；用户上传与 Meshy 生成的模型会进入用户素材库（User Vault），可跨项目复用。
+- **55 个精选 3D 角色与资产**（`assets_library/`）：包含 39 个 KayKit / Quaternius CC0 模型与 16 个精选二次元 VRM、风格化动画角色与热门萌宠/奶龙模型（统一自包含 `.glb` + 512×512 缩略图），支持按分类 / 主题 / 关键词搜索及 3D 旋转预览；用户上传与 Meshy 生成的模型自动沉淀进个人资产库跨项目复用。
+- **5 套开箱即玩的 3D 示范游戏**（`templates/starters/`）：
+  - **《消灭奶龙：全网保卫战》**（`nailong-defense`）：3D 肉鸽割草射击，屏蔽词激光 / 奥特光线 / 静音手雷 + 满屏物理击飞。
+  - **《肚皮相扑：抽象萌宠擂台》**（`belly-sumo`）：奶龙、卡比兽、可达鸭、鲤鱼王、耿鬼在缩圈浮空冰面擂台上的物理大肚皮乱斗（支持 1–5 键切换萌宠）。
+  - **《圣殿遗迹寻宝》**（`dungeon-knight`）：第三人称动作冒险，KayKit 骑士收集金币、躲避巡逻骷髅并开启祭坛宝箱。
+  - **《都市巡警竞速》**（`city-drift`）：黄昏城市街机 3D 驾驶，加速/倒车/手刹漂移与发光检查点计时。
+  - **《星际前哨柴犬大冒险》**（`space-outpost`）：低重力月球前哨平台跳跃探索，收集能量核登舰。
+
+[桌面端首页](docs/studio-home.png) · [实时 3D 舞台](docs/studio-belly-sumo.png) · [Agent 轨迹与方案修订](docs/studio-agent-loop.png) · [55 项 3D 资产库](docs/studio-asset-library.png)
 - **Git 检查点**：每个项目的 `work/` 自动初始化 Git 仓库，Agent 每次构建或手动修改都会生成版本提交；支持查看 Diff 与非破坏性回滚（回滚会生成新提交，历史永不丢失）。
 - **Meshy v2**：支持 Image-to-3D 与 Text-to-3D 生成自定义模型，带本地点数台账与额度上限；未配置 Key 或设置 `STUDIO_MOCK_MESHY=1` 时自动使用离线 Mock。
 - **Godot 4.4.1 构建与视觉验证**（`backend/godot_builder.py`）：优先在 `bwrap` 沙箱中执行资源导入、首帧启动检查与单线程 Web 导出（隔离预览服务 `127.0.0.1:8742`），再用 Chromium 截图并检查控制台错误；沙箱不可用时自动回退为隔离 HOME 直接运行。
@@ -67,20 +75,14 @@ python3 -m venv .venv
 
 `tests/test_godot_build.py` 会真实执行 Godot 4.4.1 导入、首帧启动、Web 导出与 Chromium 截图验证，仅在 `.tools/godot` 不存在时自动跳过；请先运行 `./scripts/install-godot.sh`。
 
-## 素材库刷新与 CC0 署名
+## 素材库刷新与许可说明
 
-内置素材清单为 `assets_library/catalog.json`（共 39 个模型）。需要更新或重新生成时：
+内置素材清单为 `assets_library/catalog.json`（共 55 个自包含 `.glb` 模型）。需要更新或重新生成时：
 
 ```bash
-.venv/bin/python scripts/fetch_assets.py                      # 拉取并校验 KayKit / Quaternius 的 CC0 GLB，重建 catalog.json
-.venv/bin/python scripts/fetch_assets.py --force              # 强制重新下载全部素材
-.venv/bin/python scripts/render_thumbnails.py                 # 用 Playwright + Three.js 重新渲染 512×512 缩略图
-.venv/bin/python scripts/render_thumbnails.py --ids knight mage  # 仅渲染指定素材
+.venv/bin/python scripts/fetch_assets.py                      # 拉取并校验 KayKit / Quaternius 的 CC0 GLB
+.venv/bin/python scripts/import_local_characters.py           # 导入本地二次元 VRM / 萌宠 / 奶龙角色
+.venv/bin/python scripts/render_thumbnails.py                 # 用 Playwright + Three.js 渲染 512×512 缩略图
 ```
 
-所有内置模型均以 **CC0 1.0 Universal** 公共领域许可发布，完整来源与署名见 `assets_library/LICENSE-CC0.txt`：
-
-- **KayKit**（Kay Lousberg，<https://kaylousberg.itch.io/>）：Adventures、Skeletons、Dungeon Remastered、Space Base Bits、City Builder Bits。
-- **Quaternius**（<https://quaternius.com/>）：Animals、Mech、Spaceships、Simple Nature、Platformer Game。
-
-CC0 不要求署名，我们仍在此致谢原作者。用户上传与 Meshy 生成的模型保存在本地用户素材库中，遵循各自的授权。
+完整来源与授权合规说明见 [assets_library/LICENSE-CC0.txt](assets_library/LICENSE-CC0.txt) 与 [assets_library/LICENSES.md](assets_library/LICENSES.md)（其中 KayKit / Quaternius 39 个模型及 Expressive Robot、千駄谷志乃、暗黑紫发少女为 CC0；宝可梦与奶龙模型仅限个人学习与非商用本地二创演示）。
