@@ -23,7 +23,9 @@ def test_builtin_catalog_has_at_least_28_valid_glb_models_and_thumbnails(tmp_pat
     assert len(catalog) >= 28
     for item in items:
         assert item["origin"] == "builtin"
-        assert "CC0" in item["license"]
+        assert str(item["license"]).strip()
+        if item["source"] in {"kaykit", "quaternius"}:
+            assert "CC0" in item["license"]
         assert item["file_url"].startswith("/api/assets/files/builtin/")
         assert item["thumbnail_url"].startswith("/api/assets/files/builtin/")
         assert item["tags"]

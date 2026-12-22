@@ -26,11 +26,11 @@ const SFX_RATE := 22050
 enum State { PLAYING, ROUND_OVER }
 
 const PETS := [
-	{"id": "nailong", "name": "奶龙", "file": "nailong.glb", "height": 1.78, "radius": 0.86, "mass": 1.25, "accent": Color(1.0, 0.82, 0.25), "hover": 0.0},
-	{"id": "snorlax", "name": "卡比兽", "file": "snorlax.glb", "height": 1.72, "radius": 1.02, "mass": 1.55, "accent": Color(0.45, 0.74, 0.98), "hover": 0.0},
-	{"id": "psyduck", "name": "可达鸭", "file": "psyduck.glb", "height": 1.52, "radius": 0.74, "mass": 0.95, "accent": Color(1.0, 0.88, 0.35), "hover": 0.0},
-	{"id": "magikarp", "name": "鲤鱼王", "file": "magikarp.glb", "height": 1.36, "radius": 0.78, "mass": 0.85, "accent": Color(1.0, 0.48, 0.32), "hover": 0.14},
-	{"id": "gengar", "name": "耿鬼", "file": "gengar.glb", "height": 1.62, "radius": 0.84, "mass": 1.0, "accent": Color(0.7, 0.46, 1.0), "hover": 0.36},
+	{"id": "nailong", "name": "奶龙", "file": "nailong.glb", "height": 1.85, "radius": 0.86, "mass": 1.25, "accent": Color(1.0, 0.82, 0.25), "hover": 0.0},
+	{"id": "snorlax", "name": "卡比兽", "file": "snorlax.glb", "height": 2.15, "radius": 1.05, "mass": 1.55, "accent": Color(0.45, 0.74, 0.98), "hover": 0.0},
+	{"id": "psyduck", "name": "可达鸭", "file": "psyduck.glb", "height": 0.64, "radius": 0.74, "mass": 0.95, "accent": Color(1.0, 0.88, 0.35), "hover": 0.0},
+	{"id": "magikarp", "name": "鲤鱼王", "file": "magikarp.glb", "height": 0.54, "radius": 0.78, "mass": 0.85, "accent": Color(1.0, 0.48, 0.32), "hover": 0.14},
+	{"id": "gengar", "name": "耿鬼", "file": "gengar.glb", "height": 0.70, "radius": 0.84, "mass": 1.0, "accent": Color(0.7, 0.46, 1.0), "hover": 0.28},
 ]
 
 const COL_CYAN := Color(0.3, 0.9, 1.0)
