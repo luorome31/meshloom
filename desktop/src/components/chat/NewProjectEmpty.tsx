@@ -4,6 +4,13 @@ import { assetDisplayName, assetThumbnail, findAssetMatch } from '../../lib/form
 import { cn, truncate } from '../../lib/utils';
 import { AssetThumb } from '../ui/AssetThumb';
 import { Composer, type ComposerProps } from './Composer';
+import { PromptSuggestion } from '../prompt-kit/prompt-suggestion';
+
+const QUICK_IDEAS = [
+  '做一个骑士收集金币的跳跃关卡',
+  '搭建一条穿越熔岩的跑酷关卡',
+  '生成一个夜晚墓地的探索场景',
+] as const;
 
 interface NewProjectEmptyProps {
   backendOnline: boolean | null;
@@ -29,6 +36,17 @@ export function NewProjectEmpty({
   composer,
 }: NewProjectEmptyProps) {
   const selectedStarter = starters.find((starter) => starter.id === selectedStarterId) ?? null;
+
+  const pickIdea = (idea: string) => {
+    composer.onDraftChange(idea);
+    const node = composer.textareaRef?.current;
+    if (!node) return;
+    node.focus();
+    window.setTimeout(() => {
+      const end = node.value.length;
+      node.setSelectionRange(end, end);
+    }, 0);
+  };
 
   const statusTone =
     backendOnline === true
@@ -65,6 +83,18 @@ export function NewProjectEmpty({
         {/* Hero composer */}
         <div className="mt-7">
           <Composer variant="hero" canSendEmpty={Boolean(selectedStarter)} {...composer} />
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            {QUICK_IDEAS.map((idea) => (
+              <PromptSuggestion
+                key={idea}
+                disabled={composer.disabled || composer.running}
+                onClick={() => pickIdea(idea)}
+              >
+                <Sparkles size={11} className="shrink-0 text-accent-soft/90" />
+                {idea}
+              </PromptSuggestion>
+            ))}
+          </div>
         </div>
 
         {/* Playable starters */}

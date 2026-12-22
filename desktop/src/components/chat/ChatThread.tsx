@@ -11,6 +11,11 @@ import { BrandMark } from '../ui/BrandMark';
 import { Markdown } from '../ui/Markdown';
 import { ToolTraceGroup } from './ToolTraceGroup';
 import { PitchApprovalCard } from './PitchApprovalCard';
+import { TextShimmer } from '../prompt-kit/text-shimmer';
+import { DotsLoader, PulseDotLoader } from '../prompt-kit/loader';
+import { PromptSuggestion } from '../prompt-kit/prompt-suggestion';
+
+const FOLLOW_UP_SUGGESTIONS = ['调整跳跃与移动手感', '换成黄昏氛围光照', '增加一个巡逻敌人'] as const;
 
 interface ChatThreadProps {
   project: ProjectState;
@@ -21,6 +26,8 @@ interface ChatThreadProps {
   sseConnected: boolean;
   onApprove: (payload: { approved: boolean; feedback?: string; selectedFlavor?: string }) => Promise<void>;
   onPreviewImage: (src: string, title: string) => void;
+  onQuickPrompt?: (text: string) => void;
+  quickPromptBusy?: boolean;
 }
 
 function AssistantAvatar({ pulsing = false }: { pulsing?: boolean }) {
@@ -145,6 +152,8 @@ export function ChatThread({
   sseConnected,
   onApprove,
   onPreviewImage,
+  onQuickPrompt,
+  quickPromptBusy = false,
 }: ChatThreadProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const stickRef = useRef(true);
@@ -187,6 +196,16 @@ export function ChatThread({
     live.doneStatus && !live.running && live.doneMessage && !/await|approval|pending|paused/i.test(live.doneStatus)
       ? live.doneStatus
       : null;
+
+  const canSuggestFollowUps =
+    Boolean(onQuickPrompt) &&
+    !live.running &&
+    !project.running &&
+    !live.error &&
+    !pendingCard &&
+    !showPendingCard &&
+    (project.last_build?.ok === true || project.status === 'ready') &&
+    (messages.length > 0 || live.blocks.length > 0);
 
   return (
     <div
@@ -271,11 +290,11 @@ export function ChatThread({
 
               {live.running ? (
                 <div className="flex items-center gap-2 py-0.5 text-[12px] text-ink-2">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-soft/50" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-soft" />
-                  </span>
-                  <span className="shimmer-text truncate">{live.stage || 'Agent 正在思考…'}</span>
+                  <PulseDotLoader size="sm" className="shrink-0 text-accent-soft" />
+                  <TextShimmer className="min-w-0 truncate text-[12px]" duration={2.4} spread={18}>
+                    {live.stage || 'Agent 正在思考…'}
+                  </TextShimmer>
+                  <DotsLoader size="sm" className="ml-0.5 shrink-0 text-ink-3/80" />
                 </div>
               ) : null}
 
@@ -303,6 +322,25 @@ export function ChatThread({
             <div className="min-w-0 flex-1">
               <PitchApprovalCard card={pendingCard} assets={assets} onApprove={onApprove} />
             </div>
+          </div>
+        ) : null}
+
+        {/* Subtle follow-up ideas after a successful build */}
+        {canSuggestFollowUps ? (
+          <div className="animate-fade-up flex flex-wrap items-center gap-1.5 pl-[34px]">
+            <span className="mr-0.5 inline-flex items-center gap-1 text-[11px] text-ink-3">
+              <Sparkles size={11} className="text-accent-soft/90" />
+              继续迭代
+            </span>
+            {FOLLOW_UP_SUGGESTIONS.map((suggestion) => (
+              <PromptSuggestion
+                key={suggestion}
+                disabled={quickPromptBusy}
+                onClick={() => onQuickPrompt?.(suggestion)}
+              >
+                {suggestion}
+              </PromptSuggestion>
+            ))}
           </div>
         ) : null}
 

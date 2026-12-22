@@ -5,14 +5,12 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Copy,
   FileCode2,
   FileDiff,
   FileText,
   Folder,
   FolderOpen,
   Image as ImageIcon,
-  Loader2,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -22,9 +20,11 @@ import {
   normalizeFileTree,
   parseDiff,
 } from '../../lib/format';
-import { cn, copyText } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import { menuContent, menuItem } from '../../lib/styles';
 import { Tip } from '../ui/Tooltip';
+import { CodeBlock } from '../prompt-kit/code-block';
+import { TextDotsLoader } from '../prompt-kit/loader';
 
 interface FilesInspectorProps {
   project: ProjectState | null;
@@ -158,6 +158,19 @@ function highlightLine(line: string, path: string): ReactNode {
   return line;
 }
 
+function languageForPath(path: string): string {
+  if (/\.gd$/i.test(path)) return 'GDScript';
+  if (/\.tscn$/i.test(path)) return 'Godot Scene';
+  if (/\.tres$/i.test(path)) return 'Godot Resource';
+  if (/\.(godot|cfg|import)$/i.test(path)) return 'Godot Config';
+  if (/\.json$/i.test(path)) return 'JSON';
+  if (/\.md$/i.test(path)) return 'Markdown';
+  if (/\.(glsl|gdshader)$/i.test(path)) return 'Shader';
+  if (/\.(png|jpe?g|webp|svg)$/i.test(path)) return 'Image';
+  const ext = path.split('.').pop();
+  return ext && ext !== path ? ext.toUpperCase() : 'Text';
+}
+
 function TreeRow({
   node,
   depth,
@@ -246,7 +259,6 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   const [diffText, setDiffText] = useState<string>('');
   const [diffLoading, setDiffLoading] = useState(false);
   const [diffError, setDiffError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const projectIdRef = useRef<string | null>(null);
 
   const projectId = project?.id ?? null;
@@ -376,15 +388,6 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   const handleSelectFile = (path: string) => {
     setSelectedPath(path);
     setMode('file');
-  };
-
-  const handleCopy = () => {
-    if (!content) return;
-    void copyText(content).then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    });
   };
 
   if (!project) {
@@ -537,18 +540,6 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
           )}
 
           <div className="flex shrink-0 items-center gap-1">
-            {mode === 'file' && content ? (
-              <Tip label={copied ? '已复制' : '复制文件内容'} side="bottom">
-                <button
-                  type="button"
-                  aria-label="复制文件内容"
-                  onClick={handleCopy}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink"
-                >
-                  {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
-                </button>
-              </Tip>
-            ) : null}
             <div className="flex items-center rounded-lg border border-hairline bg-card p-0.5">
               <button
                 type="button"
@@ -576,7 +567,7 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
 
         {/* Viewer body */}
         {mode === 'file' ? (
-          <div className="min-h-0 flex-1 overflow-auto bg-code">
+          <div className="min-h-0 flex-1 overflow-hidden bg-code">
             {fileLoading && !content ? (
               <div className="space-y-2.5 p-4">
                 {[72, 54, 84, 40, 66, 58, 78, 48].map((width, i) => (
@@ -608,24 +599,30 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
                 <span className="text-[12px]">从左侧选择一个文件查看内容</span>
               </div>
             ) : (
-              <div className="min-w-max py-3 pr-4 font-mono text-[12px] leading-[1.7]">
-                {codeLines.map((line, index) => (
-                  <div key={index} className="flex hover:bg-hover/60">
-                    <span className="w-11 shrink-0 select-none pr-3 text-right text-[11px] tabular-nums text-ink-3/65">
-                      {index + 1}
-                    </span>
-                    <span className="whitespace-pre pl-1 pr-2 text-ink/90">
-                      {highlightLine(line, selectedPath) || ' '}
-                    </span>
-                  </div>
-                ))}
-                {fileLoading ? (
-                  <div className="flex items-center gap-2 px-4 pt-2 text-[11px] text-ink-3">
-                    <Loader2 size={12} className="animate-spin" />
-                    正在刷新…
-                  </div>
-                ) : null}
-              </div>
+              <CodeBlock
+                code={content}
+                language={languageForPath(selectedPath)}
+                className="h-full rounded-none border-0 bg-code"
+                bodyClassName="min-h-0 flex-1 overflow-auto"
+              >
+                <div className="min-w-max py-3 pr-4 font-mono text-[12px] leading-[1.7]">
+                  {codeLines.map((line, index) => (
+                    <div key={index} className="flex hover:bg-hover/60">
+                      <span className="w-11 shrink-0 select-none pr-3 text-right text-[11px] tabular-nums text-ink-3/65">
+                        {index + 1}
+                      </span>
+                      <span className="whitespace-pre pl-1 pr-2 text-ink/90">
+                        {highlightLine(line, selectedPath) || ' '}
+                      </span>
+                    </div>
+                  ))}
+                  {fileLoading ? (
+                    <div className="flex items-center gap-2 px-4 pt-2 text-[11px] text-ink-3">
+                      <TextDotsLoader size="sm" text="正在刷新" />
+                    </div>
+                  ) : null}
+                </div>
+              </CodeBlock>
             )}
           </div>
         ) : (

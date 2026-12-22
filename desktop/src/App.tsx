@@ -151,6 +151,7 @@ export function App() {
   const liveRef = useRef<LiveTurn>(EMPTY_LIVE_TURN);
   const assetsRef = useRef<AssetItem[]>([]);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const quickSendRef = useRef(false);
   projectRef.current = project;
   liveRef.current = live;
   assetsRef.current = assets;
@@ -739,6 +740,38 @@ export function App() {
     }
   }, [attachedAssets, draft, refImage, selectedStarterId, sending, starters, toast]);
 
+  // One-click follow-up prompt from suggestion pills after a successful build.
+  const handleQuickPrompt = useCallback(
+    async (text: string) => {
+      const clean = text.trim();
+      const pid = activeIdRef.current;
+      if (!clean || !pid || sending || quickSendRef.current || liveRef.current.running) return;
+      quickSendRef.current = true;
+      const optimisticMsg: UiMessage = {
+        id: nid('opt'),
+        role: 'user',
+        text: clean,
+        assets: [],
+        tools: [],
+      };
+      setSending(true);
+      try {
+        await api.chat(pid, { message: clean });
+        setOptimistic((prev) => [...prev, optimisticMsg]);
+        setStreamArmed(true);
+        setLive((prev) =>
+          prev.running ? prev : { ...EMPTY_LIVE_TURN, running: true, stage: '正在唤醒 Agent…', startedAt: Date.now() },
+        );
+      } catch (err) {
+        toast(`发送失败：${errorMessage(err)}`, 'error');
+      } finally {
+        quickSendRef.current = false;
+        setSending(false);
+      }
+    },
+    [sending, toast],
+  );
+
   const handleStop = useCallback(async () => {
     const pid = activeIdRef.current;
     if (!pid || stopping) return;
@@ -1205,6 +1238,8 @@ export function App() {
                   sseConnected={sseConnected}
                   onApprove={handleApprove}
                   onPreviewImage={(src, title) => setLightbox({ src, title })}
+                  onQuickPrompt={(text) => void handleQuickPrompt(text)}
+                  quickPromptBusy={sending || isRunning}
                 />
 
                 <div className="relative z-10 shrink-0 px-5 pb-3.5 pt-1.5">

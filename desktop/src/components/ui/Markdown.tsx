@@ -1,239 +1,139 @@
-import { useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
-import { copyText } from '../../lib/utils';
+import { isValidElement, type ReactNode } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { CodeBlock } from '../prompt-kit/code-block';
 
 interface MarkdownProps {
   text: string;
   className?: string;
 }
 
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*|\[[^\]\n]+\]\((?:https?:\/\/)[^)\s]+\))/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let index = 0;
+function openExternal(href: string) {
+  void window.studio?.openExternal?.(href);
+}
 
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
-    const token = match[0];
-    const key = `${keyPrefix}-${index}`;
-    if (token.startsWith('**') && token.endsWith('**')) {
-      nodes.push(
-        <strong key={key} className="font-semibold text-ink">
-          {token.slice(2, -2)}
-        </strong>,
+const components: Components = {
+  pre({ children }) {
+    const codeChild = Array.isArray(children)
+      ? children.find((child) => isValidElement(child))
+      : children;
+    if (isValidElement<{ className?: string; children?: ReactNode }>(codeChild)) {
+      const match = /language-([\w+-]+)/.exec(codeChild.props.className ?? '');
+      const raw = codeChild.props.children;
+      const code = Array.isArray(raw) ? raw.join('') : typeof raw === 'string' ? raw : String(raw ?? '');
+      return (
+        <CodeBlock
+          code={code.replace(/\n$/, '')}
+          language={match?.[1]}
+          className="my-2"
+          bodyClassName="max-h-[320px]"
+        />
       );
-    } else if (token.startsWith('`') && token.endsWith('`')) {
-      nodes.push(
-        <code
-          key={key}
-          className="rounded-[5px] border border-hairline bg-code px-1 py-px font-mono text-[0.9em] text-accent-ink"
-        >
-          {token.slice(1, -1)}
-        </code>,
-      );
-    } else if (token.startsWith('[')) {
-      const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
-      if (linkMatch) {
-        nodes.push(
-          <a
-            key={key}
-            href={linkMatch[2]}
-            onClick={(event) => {
-              event.preventDefault();
-              void window.studio?.openExternal?.(linkMatch[2]);
-            }}
-            className="text-accent-soft underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
-          >
-            {linkMatch[1]}
-          </a>,
-        );
-      } else {
-        nodes.push(token);
-      }
-    } else if (token.startsWith('*') && token.endsWith('*')) {
-      nodes.push(
-        <em key={key} className="text-ink-2">
-          {token.slice(1, -1)}
-        </em>,
-      );
-    } else {
-      nodes.push(token);
     }
-    lastIndex = match.index + token.length;
-    index += 1;
-  }
-  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
-  return nodes;
-}
-
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="my-2 overflow-hidden rounded-xl border border-hairline bg-code">
-      <div className="flex h-8 items-center justify-between border-b border-hairline px-3">
-        <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink-3">{lang || 'code'}</span>
-        <button
-          type="button"
-          onClick={() => {
-            void copyText(code).then((ok) => {
-              if (!ok) return;
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1500);
-            });
-          }}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-ink-3 transition-colors hover:bg-hover hover:text-ink"
-        >
-          {copied ? <Check size={12} className="text-ok" /> : <Copy size={12} />}
-          {copied ? '已复制' : '复制'}
-        </button>
-      </div>
-      <pre className="max-h-[320px] overflow-auto p-3 font-mono text-[11.5px] leading-[1.65] text-ink/90">
-        <code>{code}</code>
+    return (
+      <pre className="my-2 overflow-auto rounded-xl border border-hairline bg-code p-3 font-mono text-[11.5px] leading-[1.65] text-ink/90">
+        {children}
       </pre>
-    </div>
-  );
-}
-
-function isBlockStarter(line: string): boolean {
-  return (
-    /^\s*```/.test(line) ||
-    /^#{1,4}\s+/.test(line) ||
-    /^\s*[-*•]\s+/.test(line) ||
-    /^\s*\d+[.)]\s+/.test(line) ||
-    /^\s*>\s?/.test(line) ||
-    /^\s*(---|\*\*\*|___)\s*$/.test(line)
-  );
-}
+    );
+  },
+  code({ children }) {
+    return (
+      <code className="rounded-[5px] border border-hairline bg-code px-1 py-px font-mono text-[0.9em] text-accent-ink">
+        {children}
+      </code>
+    );
+  },
+  a({ href, children }) {
+    return (
+      <a
+        href={href}
+        onClick={(event) => {
+          event.preventDefault();
+          if (href) openExternal(href);
+        }}
+        className="text-accent-soft underline decoration-accent/40 underline-offset-2 transition-colors hover:decoration-accent"
+      >
+        {children}
+      </a>
+    );
+  },
+  p({ children }) {
+    return (
+      <p className="my-1.5 whitespace-pre-wrap break-words first:mt-0 last:mb-0 [li_&]:my-0">
+        {children}
+      </p>
+    );
+  },
+  h1({ children }) {
+    return <div className="mb-1.5 mt-3 text-[15px] font-semibold text-ink first:mt-0">{children}</div>;
+  },
+  h2({ children }) {
+    return <div className="mb-1.5 mt-3 text-[15px] font-semibold text-ink first:mt-0">{children}</div>;
+  },
+  h3({ children }) {
+    return <div className="mb-1.5 mt-3 text-[14px] font-semibold text-ink first:mt-0">{children}</div>;
+  },
+  h4({ children }) {
+    return <div className="mb-1.5 mt-3 text-[13px] font-semibold text-ink first:mt-0">{children}</div>;
+  },
+  strong({ children }) {
+    return <strong className="font-semibold text-ink">{children}</strong>;
+  },
+  em({ children }) {
+    return <em className="text-ink-2">{children}</em>;
+  },
+  ul({ children }) {
+    return (
+      <ul className="my-1.5 space-y-1 pl-4 [&>li]:relative [&>li]:list-none [&>li]:before:absolute [&>li]:before:-left-3.5 [&>li]:before:top-[0.62em] [&>li]:before:h-1 [&>li]:before:w-1 [&>li]:before:rounded-full [&>li]:before:bg-ink-3">
+        {children}
+      </ul>
+    );
+  },
+  ol({ children }) {
+    return (
+      <ol className="my-1.5 list-decimal space-y-1 pl-5 marker:text-[11.5px] marker:text-ink-3">
+        {children}
+      </ol>
+    );
+  },
+  li({ children }) {
+    return <li className="pl-0.5">{children}</li>;
+  },
+  blockquote({ children }) {
+    return (
+      <blockquote className="my-2 border-l-2 border-accent/50 pl-3 text-ink-2">{children}</blockquote>
+    );
+  },
+  hr() {
+    return <hr className="my-3 border-hairline" />;
+  },
+  table({ children }) {
+    return (
+      <div className="my-2 overflow-x-auto rounded-lg border border-hairline">
+        <table className="w-full border-collapse text-left text-[12px]">{children}</table>
+      </div>
+    );
+  },
+  thead({ children }) {
+    return <thead className="bg-card-2/60 text-ink-2">{children}</thead>;
+  },
+  tr({ children }) {
+    return <tr className="last:[&>td]:border-b-0">{children}</tr>;
+  },
+  th({ children }) {
+    return <th className="border-b border-hairline px-2.5 py-1.5 font-medium">{children}</th>;
+  },
+  td({ children }) {
+    return <td className="border-b border-hairline px-2.5 py-1.5 align-top text-ink-2">{children}</td>;
+  },
+};
 
 export function Markdown({ text, className }: MarkdownProps) {
-  const blocks: ReactNode[] = [];
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
-  let i = 0;
-  let key = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-
-    if (!line.trim()) {
-      i += 1;
-      continue;
-    }
-
-    const fence = /^\s*```(\S*)\s*$/.exec(line);
-    if (fence) {
-      const lang = fence[1] ?? '';
-      const code: string[] = [];
-      i += 1;
-      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
-        code.push(lines[i]);
-        i += 1;
-      }
-      if (i < lines.length) i += 1;
-      blocks.push(<CodeBlock key={`k${key++}`} lang={lang} code={code.join('\n')} />);
-      continue;
-    }
-
-    const heading = /^(#{1,4})\s+(.*)$/.exec(line);
-    if (heading) {
-      const level = heading[1].length;
-      const cls =
-        level <= 2
-          ? 'text-[15px] font-semibold'
-          : level === 3
-            ? 'text-[14px] font-semibold'
-            : 'text-[13px] font-semibold';
-      const prefix = `h${key}`;
-      key += 1;
-      blocks.push(
-        <div key={`k${key++}`} className={`mb-1.5 mt-3 text-ink first:mt-0 ${cls}`}>
-          {renderInline(heading[2], prefix)}
-        </div>,
-      );
-      i += 1;
-      continue;
-    }
-
-    if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) {
-      blocks.push(<hr key={`k${key++}`} className="my-3 border-hairline" />);
-      i += 1;
-      continue;
-    }
-
-    if (/^\s*[-*•]\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
-        items.push(lines[i].replace(/^\s*[-*•]\s+/, ''));
-        i += 1;
-      }
-      const prefix = `ul${key}`;
-      key += 1;
-      blocks.push(
-        <ul key={`k${key++}`} className="my-1.5 space-y-1 pl-4">
-          {items.map((item, idx) => (
-            <li
-              key={idx}
-              className="relative list-none before:absolute before:-left-3.5 before:top-[0.62em] before:h-1 before:w-1 before:rounded-full before:bg-ink-3"
-            >
-              {renderInline(item, `${prefix}-${idx}`)}
-            </li>
-          ))}
-        </ul>,
-      );
-      continue;
-    }
-
-    if (/^\s*\d+[.)]\s+/.test(line)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
-        items.push(lines[i].replace(/^\s*\d+[.)]\s+/, ''));
-        i += 1;
-      }
-      const prefix = `ol${key}`;
-      key += 1;
-      blocks.push(
-        <ol key={`k${key++}`} className="my-1.5 list-decimal space-y-1 pl-5 marker:text-[11.5px] marker:text-ink-3">
-          {items.map((item, idx) => (
-            <li key={idx} className="pl-0.5">
-              {renderInline(item, `${prefix}-${idx}`)}
-            </li>
-          ))}
-        </ol>,
-      );
-      continue;
-    }
-
-    if (/^\s*>\s?/.test(line)) {
-      const quote: string[] = [];
-      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-        quote.push(lines[i].replace(/^\s*>\s?/, ''));
-        i += 1;
-      }
-      const prefix = `q${key}`;
-      key += 1;
-      blocks.push(
-        <blockquote key={`k${key++}`} className="my-2 border-l-2 border-accent/50 pl-3 text-ink-2">
-          {renderInline(quote.join('\n'), prefix)}
-        </blockquote>,
-      );
-      continue;
-    }
-
-    const paragraph: string[] = [line];
-    i += 1;
-    while (i < lines.length && lines[i].trim() && !isBlockStarter(lines[i])) {
-      paragraph.push(lines[i]);
-      i += 1;
-    }
-    const prefix = `p${key}`;
-    key += 1;
-    blocks.push(
-      <p key={`k${key++}`} className="my-1.5 whitespace-pre-wrap break-words first:mt-0 last:mb-0">
-        {renderInline(paragraph.join('\n'), prefix)}
-      </p>,
-    );
-  }
-
-  return <div className={className}>{blocks}</div>;
+  return (
+    <div className={className}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
 }

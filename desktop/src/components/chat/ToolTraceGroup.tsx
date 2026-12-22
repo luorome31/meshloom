@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import * as CollapsiblePrimitive from '@radix-ui/react-collapsible';
 import {
   BookOpen,
   Check,
@@ -8,7 +8,6 @@ import {
   FileText,
   Image as ImageIcon,
   ListChecks,
-  Loader2,
   MonitorCheck,
   PackagePlus,
   Search,
@@ -25,6 +24,16 @@ import {
   toolHint,
 } from '../../lib/format';
 import { cn, truncate } from '../../lib/utils';
+import {
+  ChainOfThought,
+  ChainOfThoughtContent,
+  ChainOfThoughtItem,
+  ChainOfThoughtStep,
+  ChainOfThoughtTrigger,
+} from '../prompt-kit/chain-of-thought';
+import { Tool, type ToolPart } from '../prompt-kit/tool';
+import { TextShimmer } from '../prompt-kit/text-shimmer';
+import { DotsLoader, PulseDotLoader } from '../prompt-kit/loader';
 
 interface ToolTraceGroupProps {
   steps: UiToolStep[];
@@ -46,9 +55,21 @@ function iconForStep(step: UiToolStep): LucideIcon {
 }
 
 function statusTone(status: UiToolStep['status']): string {
-  if (status === 'running') return 'border-accent/40 bg-accent/10 text-accent-soft';
+  if (status === 'running') return 'border-accent/35 bg-accent/12 text-accent-soft';
   if (status === 'error') return 'border-danger/30 bg-danger/10 text-danger';
   return 'border-hairline bg-card-2 text-ink-3';
+}
+
+function toToolPart(step: UiToolStep): ToolPart {
+  const state = step.status === 'running' ? 'running' : step.status === 'error' ? 'error' : 'done';
+  return {
+    type: step.name || step.label,
+    state,
+    input: step.args,
+    output: step.data,
+    toolCallId: step.id,
+    errorText: step.status === 'error' ? step.summary?.trim() || '工具执行失败' : undefined,
+  };
 }
 
 interface StepRowProps {
@@ -57,8 +78,8 @@ interface StepRowProps {
   onPreviewImage?: (src: string, title: string) => void;
 }
 
-function StepRow({ step, isLast, onPreviewImage }: StepRowProps) {
-  const [expanded, setExpanded] = useState(false);
+function ToolStep({ step, isLast, onPreviewImage }: StepRowProps) {
+  const [open, setOpen] = useState(false);
   const Icon = iconForStep(step);
   const hint = toolHint(step.args);
   const screenshot = extractScreenshotFromToolData(step.data);
@@ -67,136 +88,103 @@ function StepRow({ step, isLast, onPreviewImage }: StepRowProps) {
   const summary = step.summary?.trim() ?? '';
   const expandable = Boolean(argsText || dataText || screenshot || summary.length > 56);
   const duration = formatDuration(step.durationMs);
-
-  const rowContent = (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={cn(
-              'shrink-0 text-[12px] font-medium',
-              step.status === 'running' ? 'text-ink' : step.status === 'error' ? 'text-danger' : 'text-ink-2',
-            )}
-          >
-            {step.label}
-          </span>
-          {hint ? <span className="min-w-0 truncate font-mono text-[10.5px] text-ink-3">{hint}</span> : null}
-        </span>
-        {!expanded && summary ? (
-          <span className="mt-0.5 block truncate text-[11px] leading-relaxed text-ink-3">
-            {truncate(summary, 96)}
-          </span>
-        ) : null}
-      </span>
-
-      <span className="flex shrink-0 items-center gap-1.5 pt-px">
-        {duration ? <span className="font-mono text-[10.5px] tabular-nums text-ink-3">{duration}</span> : null}
-        {step.status === 'running' ? (
-          <Loader2 size={12} className="animate-spin text-accent-soft" />
-        ) : step.status === 'error' ? (
-          <X size={12} className="text-danger" />
-        ) : (
-          <Check size={12} className="text-ok" />
-        )}
-        {expandable ? (
-          <ChevronDown
-            size={12}
-            className={cn('text-ink-3 transition-transform duration-150', expanded && 'rotate-180')}
-          />
-        ) : null}
-      </span>
-    </>
-  );
+  const running = step.status === 'running';
 
   return (
-    <div className="flex gap-2.5">
-      <div className="relative flex w-[22px] shrink-0 justify-center">
-        {!isLast ? (
-          <span className="absolute left-1/2 top-[24px] h-[calc(100%-14px)] w-px -translate-x-1/2 bg-hairline" />
-        ) : null}
-        <span
-          className={cn(
-            'relative z-10 mt-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-md border',
-            statusTone(step.status),
-          )}
-        >
-          <Icon size={12} strokeWidth={1.9} />
-        </span>
-      </div>
-
-      <div className="min-w-0 flex-1 pb-0.5">
-        {expandable ? (
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
-            className="-mx-1.5 flex w-[calc(100%+12px)] items-start gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-hover"
+    <ChainOfThoughtStep isLast={isLast} open={open} onOpenChange={setOpen}>
+      <ChainOfThoughtTrigger
+        leftIcon={
+          <span
+            className={cn(
+              'flex h-5 w-5 items-center justify-center rounded-md border transition-colors',
+              statusTone(step.status),
+            )}
           >
-            {rowContent}
-          </button>
-        ) : (
-          <div className="flex items-start gap-2 px-0 py-1">{rowContent}</div>
-        )}
+            <Icon size={11.5} strokeWidth={1.9} />
+          </span>
+        }
+        hideChevron={!expandable}
+        swapIconOnHover={expandable}
+        disabled={!expandable}
+        className={cn('py-1', !expandable && 'hover:bg-transparent')}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-1.5">
+              {running ? (
+                <TextShimmer className="truncate text-[12px]" duration={2.2} spread={18}>
+                  {step.label}
+                </TextShimmer>
+              ) : (
+                <span
+                  className={cn(
+                    'truncate text-[12px] font-medium',
+                    step.status === 'error' ? 'text-danger' : 'text-ink',
+                  )}
+                >
+                  {step.label}
+                </span>
+              )}
+              {hint ? <span className="min-w-0 truncate font-mono text-[10.5px] text-ink-3">{hint}</span> : null}
+            </span>
+            {!open && summary ? (
+              <span className="mt-0.5 block truncate text-[11px] leading-relaxed text-ink-3">
+                {truncate(summary, 96)}
+              </span>
+            ) : null}
+          </span>
 
-        <AnimatePresence initial={false}>
-          {expanded ? (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden"
-            >
-              <div className="mb-2 ml-0.5 mt-1 space-y-2.5 rounded-lg border border-hairline bg-code/80 p-2.5">
-                {argsText ? (
-                  <div>
-                    <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-ink-3">参数</div>
-                    <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-ink-2">
-                      {argsText}
-                    </pre>
+          <span className="flex shrink-0 items-center gap-1.5">
+            {duration ? (
+              <span className="font-mono text-[10.5px] tabular-nums text-ink-3">{duration}</span>
+            ) : null}
+            {running ? (
+              <DotsLoader size="sm" className="text-accent-soft" />
+            ) : step.status === 'error' ? (
+              <X size={12} className="text-danger" />
+            ) : (
+              <Check size={12} className="text-ok" />
+            )}
+          </span>
+        </span>
+      </ChainOfThoughtTrigger>
+
+      {expandable ? (
+        <ChainOfThoughtContent>
+          <ChainOfThoughtItem>
+            <Tool toolPart={toToolPart(step)} embedded className="bg-card/55">
+              {summary ? (
+                <div>
+                  <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-ink-3">结果</div>
+                  <div className="whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-2">
+                    {summary}
                   </div>
-                ) : null}
-                {summary ? (
-                  <div>
-                    <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-ink-3">结果</div>
-                    <div className="whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-2">
-                      {summary}
-                    </div>
+                </div>
+              ) : null}
+              {screenshot ? (
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-ink-3">
+                    <ImageIcon size={11} />
+                    视觉自检截图
                   </div>
-                ) : null}
-                {screenshot ? (
-                  <div>
-                    <div className="mb-1 flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-ink-3">
-                      <ImageIcon size={11} />
-                      视觉自检截图
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onPreviewImage?.(screenshot, '视觉自检截图')}
-                      className="group block w-full overflow-hidden rounded-lg border border-hairline bg-black/40"
-                    >
-                      <img
-                        src={screenshot}
-                        alt="视觉自检截图"
-                        className="max-h-56 w-full object-cover object-top transition-opacity group-hover:opacity-90"
-                      />
-                    </button>
-                  </div>
-                ) : null}
-                {dataText && dataText !== summary ? (
-                  <div>
-                    <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-ink-3">返回数据</div>
-                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-ink-2">
-                      {dataText}
-                    </pre>
-                  </div>
-                ) : null}
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
-    </div>
+                  <button
+                    type="button"
+                    onClick={() => onPreviewImage?.(screenshot, '视觉自检截图')}
+                    className="group block w-full overflow-hidden rounded-lg border border-hairline bg-black/40 transition-colors hover:border-hairline-strong"
+                  >
+                    <img
+                      src={screenshot}
+                      alt="视觉自检截图"
+                      className="max-h-56 w-full object-cover object-top transition-opacity group-hover:opacity-90"
+                    />
+                  </button>
+                </div>
+              ) : null}
+            </Tool>
+          </ChainOfThoughtItem>
+        </ChainOfThoughtContent>
+      ) : null}
+    </ChainOfThoughtStep>
   );
 }
 
@@ -213,19 +201,15 @@ export function ToolTraceGroup({ steps, defaultOpen = true, onPreviewImage }: To
   if (steps.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-hairline bg-card/55 px-2 py-1.5">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="-mx-0.5 flex w-[calc(100%+4px)] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-hover"
-      >
+    <CollapsiblePrimitive.Root
+      open={open}
+      onOpenChange={setOpen}
+      className="rounded-xl border border-hairline bg-card/55"
+    >
+      <CollapsiblePrimitive.Trigger className="group flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-hover">
         <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
           {meta.running ? (
-            <>
-              <span className="absolute h-2 w-2 rounded-full bg-accent-soft" />
-              <span className="absolute h-2 w-2 animate-ping rounded-full bg-accent-soft/60" />
-            </>
+            <PulseDotLoader size="sm" className="text-accent-soft" />
           ) : meta.failed > 0 ? (
             <span className="h-1.5 w-1.5 rounded-full bg-danger" />
           ) : (
@@ -240,34 +224,34 @@ export function ToolTraceGroup({ steps, defaultOpen = true, onPreviewImage }: To
         {meta.totalMs > 0 ? (
           <span className="font-mono text-[10.5px] tabular-nums text-ink-3">{formatDuration(meta.totalMs)}</span>
         ) : null}
+        {meta.running ? (
+          <TextShimmer className="ml-auto truncate text-[11px]" duration={2.4} spread={16}>
+            运行中
+          </TextShimmer>
+        ) : null}
         <ChevronDown
           size={13}
-          className={cn('ml-auto shrink-0 text-ink-3 transition-transform duration-150', open && 'rotate-180')}
+          className={cn(
+            'shrink-0 text-ink-3 transition-transform duration-150 group-data-[state=open]:rotate-180',
+            !meta.running && 'ml-auto',
+          )}
         />
-      </button>
+      </CollapsiblePrimitive.Trigger>
 
-      <AnimatePresence initial={false}>
-        {open ? (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="px-1 pb-1 pt-1.5">
-              {steps.map((step, index) => (
-                <StepRow
-                  key={step.id}
-                  step={step}
-                  isLast={index === steps.length - 1}
-                  onPreviewImage={onPreviewImage}
-                />
-              ))}
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
+      <CollapsiblePrimitive.Content className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        <div className="px-2 pb-2 pt-0.5">
+          <ChainOfThought>
+            {steps.map((step, index) => (
+              <ToolStep
+                key={step.id}
+                step={step}
+                isLast={index === steps.length - 1}
+                onPreviewImage={onPreviewImage}
+              />
+            ))}
+          </ChainOfThought>
+        </div>
+      </CollapsiblePrimitive.Content>
+    </CollapsiblePrimitive.Root>
   );
 }
