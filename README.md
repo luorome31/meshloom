@@ -17,7 +17,7 @@
 
 [桌面端首页](docs/studio-home.png) · [实时 3D 舞台](docs/studio-belly-sumo.png) · [Agent 轨迹与方案修订](docs/studio-agent-loop.png) · [55 项 3D 资产库](docs/studio-asset-library.png)
 - **Git 检查点**：每个项目的 `work/` 自动初始化 Git 仓库，Agent 每次构建或手动修改都会生成版本提交；支持查看 Diff 与非破坏性回滚（回滚会生成新提交，历史永不丢失）。
-- **Meshy v2**：支持 Image-to-3D 与 Text-to-3D 生成自定义模型，带本地点数台账与额度上限；未配置 Key 或设置 `STUDIO_MOCK_MESHY=1` 时自动使用离线 Mock。
+- **多 3D 生成服务（可插拔）**（`backend/providers_3d.py`）：支持 **自部署腾讯混元 3D（Hunyuan3D-2 / 2.1 `api_server.py`，异步 `/send`+`/status` 与同步 `/generate` 自动回退，本地算力 0 积分）**、**Meshy v2**、**Tripo3D** 与 **自定义 HTTP 3D 端点（TRELLIS / ComfyUI / 网关）**，支持环境连通性探活，生成模型自动入库复用。
 - **Godot 4.4.1 构建与视觉验证**（`backend/godot_builder.py`）：优先在 `bwrap` 沙箱中执行资源导入、首帧启动检查与单线程 Web 导出（隔离预览服务 `127.0.0.1:8742`），再用 Chromium 截图并检查控制台错误；沙箱不可用时自动回退为隔离 HOME 直接运行。
 
 完整目录结构与 API 契约见 [ARCHITECTURE.md](ARCHITECTURE.md)。
