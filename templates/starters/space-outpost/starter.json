@@ -1,0 +1,9 @@
+{
+  "id": "space-outpost",
+  "title": "星际前哨柴犬大冒险",
+  "subtitle": "低重力探索 · 柴犬收集能量核登舰",
+  "theme": "sci-fi",
+  "hero_asset_id": "shiba_inu",
+  "description": "操控 Quaternius 柴犬在低重力月球前哨蹦跳探索：踩着悬浮岩台跳上高处，收集 5 枚发光青色能量核，为停机坪上的 Challenger 飞船充能并登舰返航。含土狼时间、跳跃缓冲、可变跳高、星空与行星背景、挥手的机甲 George。",
+  "tags": ["3D", "平台跳跃", "低重力", "探索", "太空", "Quaternius"]
+}
