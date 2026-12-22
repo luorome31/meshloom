@@ -458,7 +458,11 @@ def save_vault_asset(
         "theme": str(theme or "custom"),
         "tags": tags,
         "source": str(source or "upload"),
-        "license": "User Asset" if source == "upload" else "Meshy Generated",
+        "license": (
+            "User Asset"
+            if source == "upload"
+            else ("Meshy Generated" if source == "meshy" else f"{source} Generated")
+        ),
         "animations": info["animations"],
         "dimensions": info["dimensions"],
         "description": str(description or ""),

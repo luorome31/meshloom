@@ -109,8 +109,8 @@ def _compact_tool_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
     if name == "import_asset":
         keys = ("asset_id", "name", "path", "dimensions", "animations", "usage")
         return {key: data.get(key) for key in keys if key in data}
-    if name == "import_asset" or name == "generate_3d_meshy":
-        keys = ("credits_consumed", "task_id", "imported")
+    if name in ("generate_3d_asset", "generate_3d_meshy"):
+        keys = ("credits_consumed", "task_id", "provider", "provider_label", "mock", "imported")
         return {key: data.get(key) for key in keys if key in data}
     if name == "propose_plan":
         keys = ("approved", "cancelled", "action", "feedback", "title", "selected_flavor")
@@ -476,20 +476,31 @@ class AgentRunner:
         auto_approve = bool(settings.get("auto_approve_plan", False))
         limit = settings.get("meshy_limit_credits")
         limit_text = "不限" if limit is None else f"{limit} 点"
+        provider = config.gen3d_provider(settings)
+        provider_label = config.PROVIDER_3D_LABELS.get(provider, provider)
+        mode = config.gen3d_mode(settings)
+        if provider == "hunyuan3d":
+            provider_text = "腾讯混元 3D（自部署，0 积分）"
+        elif provider == "custom":
+            provider_text = "自定义 HTTP 3D（自部署，0 积分）"
+        elif mode == "mock":
+            provider_text = f"{provider_label}（模拟模式）"
+        else:
+            provider_text = provider_label
         reference_note = ""
         if record.get("reference_image"):
             reference_note = (
                 f"\n用户为本项目提供了参考图（media/{record['reference_image']}）。"
                 "如需生成自定义 3D 模型，在方案确认后调用 "
-                "generate_3d_meshy(prompt_or_image=\"ref.png\", asset_name=\"...\")。"
+                "generate_3d_asset(prompt_or_image=\"ref.png\", asset_name=\"...\")。"
             )
         return f"""你是「造境台 Studio」的资深 Godot 4.4.1 3D 游戏工作室工程师，通过工具直接编辑真实工程并验证运行效果。
 
 # 工作方式与硬性规则
 1. 编写或修改任何 Godot 场景/脚本前，必须先调用 load_skill 阅读相关技能文档（可用技能见下）。
 2. 优先使用 search_assets 搜索内置 CC0 精选素材（KayKit / Quaternius），再用 import_asset 导入到 res://assets/models/；尽量少用粗糙的纯几何体，让游戏画面精致统一。
-3. 只有用户上传了自定义参考图或明确要求生成自定义 3D 模型时，才调用 generate_3d_meshy；不要为了普通素材消耗 Meshy 点数。
-4. 当 auto_approve_plan 为 false 时：新项目开始定方向或即将消耗 Meshy 点数前，必须先调用 propose_plan 生成紧凑方案卡片并等待用户确认。
+3. 只有用户上传了自定义参考图或明确要求生成自定义 3D 模型时，才调用 generate_3d_asset；不要为了普通素材消耗 3D 生成点数。
+4. 当 auto_approve_plan 为 false 时：新项目开始定方向或即将消耗 3D 生成点数前，必须先调用 propose_plan 生成紧凑方案卡片并等待用户确认。
 5. 每次编辑 Godot 文件后，都必须调用 build_and_verify 提交版本并构建验证。若返回错误或截图看起来有问题，必须主动 read_project_file / patch_project_file / write_project_file 修复并再次构建，最多自动修复 3 轮；不要把明显错误的构建留给用户。
 6. 工程根目录 res:// 对应 work/ 目录。主场景 res://scenes/main.tscn 通过 Autoload `HarnessBridge` 自动在首帧打印以 "HARNESS_READY" 开头的标记，并可复用 `AssetKit`（scripts/asset_kit.gd）进行 GLB 归一化加载、骨骼动画播放、程序音效与环境灯光设置。
 7. 目标平台是 Godot 4.4.1 GL Compatibility 渲染器 + 单线程 Web 导出（导出预设名 "Web"），不要依赖外部网络资源、原生插件或 GDScript 之外的运行时。
@@ -498,7 +509,8 @@ class AgentRunner:
 
 # 当前设置
 - auto_approve_plan: {str(auto_approve).lower()}
-- Meshy 点数上限: {limit_text}
+- 当前 3D 生成服务：{provider_text}
+- 3D 生成点数上限: {limit_text}
 
 # 可用技能（通过 load_skill(name) 加载）
 {skill_lines}
@@ -760,6 +772,8 @@ class AgentRunner:
                         "kit": data.get("kit"),
                         "flavors": data.get("flavors"),
                         "estimated_credits": data.get("estimated_credits"),
+                        "provider_3d": data.get("provider_3d"),
+                        "provider_3d_label": data.get("provider_3d_label"),
                         "requires_approval": data.get("requires_approval"),
                         "approved": data.get("approved"),
                         "selected_flavor": data.get("selected_flavor"),

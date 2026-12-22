@@ -317,6 +317,8 @@ def generate_3d(
     timeout: float = 300.0,
     poll_interval: float = 3.0,
     project_id: str = "",
+    api_key: str | None = None,
+    texture: bool | None = None,
 ) -> dict[str, Any]:
     """Generate a GLB model via Meshy (or deterministic mock) and enforce credits."""
     settings = config.get_settings(data_dir, redact=False)
@@ -342,16 +344,19 @@ def generate_3d(
             "mock": True,
         }
 
-    api_key = str(settings.get("meshy_api_key") or "").strip()
-    if not api_key:
+    resolved_key = str(api_key or settings.get("meshy_api_key") or "").strip()
+    if not resolved_key:
         raise MeshyError("尚未配置 Meshy API Key，请先在设置中填写")
+    options: dict[str, Any] = {}
+    if texture is not None:
+        options["should_texture"] = bool(texture)
     if image_b64:
-        task_id = create_image_to_3d(api_key, _normalize_image_data_uri(image_b64))
+        task_id = create_image_to_3d(resolved_key, _normalize_image_data_uri(image_b64), **options)
     elif clean_prompt:
-        task_id = create_text_to_3d(api_key, clean_prompt)
+        task_id = create_text_to_3d(resolved_key, clean_prompt, **options)
     else:
         raise ValueError("需要提示词或参考图才能生成 3D 模型")
-    task = wait_for_task(api_key, task_id, timeout=timeout, poll_interval=poll_interval)
+    task = wait_for_task(resolved_key, task_id, timeout=timeout, poll_interval=poll_interval)
     glb_bytes = download_model(_extract_model_url(task))
     credits = credits_from_task(task)
     record_usage(data_dir, project_id, clean_name, credits, task_id, mode)

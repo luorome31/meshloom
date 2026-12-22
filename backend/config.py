@@ -16,13 +16,34 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "llm_model": "gpt-4o",
     "meshy_api_key": "",
     "meshy_limit_credits": 100,
+    "gen3d_provider": "meshy",
+    "gen3d_base_url": "",
+    "gen3d_api_key": "",
+    "gen3d_texture": True,
+    "gen3d_async_mode": True,
     "auto_approve_plan": False,
     "theme": "dark",
 }
 
-SECRET_FIELDS = ("llm_api_key", "meshy_api_key")
+SECRET_FIELDS = ("llm_api_key", "meshy_api_key", "gen3d_api_key")
 VALID_PROTOCOLS = ("openai", "anthropic", "mock")
 VALID_THEMES = ("dark", "light")
+VALID_3D_PROVIDERS = ("hunyuan3d", "meshy", "tripo", "custom", "mock")
+
+PROVIDER_3D_LABELS: dict[str, str] = {
+    "hunyuan3d": "腾讯混元 3D（自部署）",
+    "meshy": "Meshy v2",
+    "tripo": "Tripo3D",
+    "custom": "自定义 HTTP 3D",
+    "mock": "3D 模拟模式",
+}
+
+PROVIDER_3D_DEFAULT_URLS: dict[str, str] = {
+    "hunyuan3d": "http://127.0.0.1:8081",
+    "meshy": "https://api.meshy.ai/openapi/v2",
+    "tripo": "https://api.tripo3d.ai/v2/openapi",
+    "custom": "",
+}
 
 _LOCK = threading.RLock()
 
@@ -57,6 +78,43 @@ def meshy_mode(data: dict[str, Any]) -> str:
     if _env_mock("STUDIO_MOCK_MESHY"):
         return "mock"
     if str(data.get("meshy_api_key") or "").strip():
+        return "live"
+    return "unconfigured"
+
+
+def gen3d_provider(data: dict[str, Any]) -> str:
+    """Return the normalized active 3D generation provider id."""
+    provider = str(data.get("gen3d_provider") or "meshy").strip().lower()
+    return provider if provider in VALID_3D_PROVIDERS else "meshy"
+
+
+def gen3d_base_url(data: dict[str, Any]) -> str:
+    """Return the effective base URL for the active 3D provider."""
+    explicit = str(data.get("gen3d_base_url") or "").strip().rstrip("/")
+    if explicit:
+        return explicit
+    provider = gen3d_provider(data)
+    return str(PROVIDER_3D_DEFAULT_URLS.get(provider) or "").strip().rstrip("/")
+
+
+def gen3d_api_key(data: dict[str, Any]) -> str:
+    """Resolve the active 3D provider API key, staying compatible with ``meshy_api_key``."""
+    key = str(data.get("gen3d_api_key") or "").strip()
+    if key:
+        return key
+    if gen3d_provider(data) == "meshy":
+        return str(data.get("meshy_api_key") or "").strip()
+    return ""
+
+
+def gen3d_mode(data: dict[str, Any]) -> str:
+    """Classify the 3D generation configuration as ``mock``, ``self_hosted``, ``live`` or ``unconfigured``."""
+    provider = gen3d_provider(data)
+    if _env_mock("STUDIO_MOCK_MESHY") or _env_mock("STUDIO_MOCK_3D") or provider == "mock":
+        return "mock"
+    if provider in ("hunyuan3d", "custom"):
+        return "self_hosted" if gen3d_base_url(data) else "unconfigured"
+    if gen3d_api_key(data):
         return "live"
     return "unconfigured"
 
@@ -134,8 +192,13 @@ def get_settings(data_dir: str | os.PathLike[str], redact: bool = True) -> dict[
     public = {key: value for key, value in data.items() if key not in SECRET_FIELDS}
     public["has_llm_key"] = bool(str(data.get("llm_api_key") or "").strip())
     public["has_meshy_key"] = bool(str(data.get("meshy_api_key") or "").strip())
+    public["has_gen3d_key"] = bool(gen3d_api_key(data))
     public["llm_mode"] = llm_mode(data)
     public["meshy_mode"] = meshy_mode(data)
+    public["gen3d_mode"] = gen3d_mode(data)
+    provider = gen3d_provider(data)
+    public["gen3d_provider_label"] = PROVIDER_3D_LABELS.get(provider, provider)
+    public["gen3d_effective_url"] = gen3d_base_url(data)
     public["settings_path"] = str(settings_path(data_dir))
     return public
 
@@ -177,7 +240,19 @@ def update_settings(data_dir: str | os.PathLike[str], patch: dict[str, Any]) -> 
                 data[key] = model
             elif key == "meshy_limit_credits":
                 data[key] = _coerce_limit(value)
-            elif key == "auto_approve_plan":
+            elif key == "gen3d_provider":
+                provider = str(value or "").strip().lower()
+                if provider not in VALID_3D_PROVIDERS:
+                    raise ValueError(
+                        "gen3d_provider 仅支持 hunyuan3d、meshy、tripo、custom 或 mock"
+                    )
+                data[key] = provider
+            elif key == "gen3d_base_url":
+                url = str(value or "").strip().rstrip("/")
+                if url and not url.startswith(("http://", "https://")):
+                    raise ValueError("gen3d_base_url 需要以 http:// 或 https:// 开头")
+                data[key] = url
+            elif key in ("gen3d_texture", "gen3d_async_mode", "auto_approve_plan"):
                 data[key] = _coerce_bool(value, key)
             elif key == "theme":
                 theme = str(value or "").strip().lower()

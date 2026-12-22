@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from . import __version__, assets, config, godot_builder, projects, skills
+from . import __version__, assets, config, godot_builder, projects, providers_3d, skills
 from .agent import AgentBusyError, AgentRunner
 from .projects import ProjectStore
 
@@ -187,12 +187,18 @@ def create_app(
         raw = config.get_settings(root, redact=False)
         llm_mode = config.llm_mode(raw)
         meshy_mode = config.meshy_mode(raw)
+        gen3d = providers_3d.probe_3d_provider(root)
         return {
             **environment,
             "llm_configured": llm_mode != "unconfigured",
             "meshy_configured": meshy_mode != "unconfigured",
             "llm_mode": llm_mode,
             "meshy_mode": meshy_mode,
+            "gen3d_provider": gen3d["provider"],
+            "gen3d_provider_label": gen3d["label"],
+            "gen3d_mode": gen3d["mode"],
+            "gen3d_configured": bool(gen3d["configured"]),
+            "gen3d_status": gen3d["status"],
             "settings_path": str(config.settings_path(root)),
         }
 

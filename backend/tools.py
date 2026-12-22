@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import assets, config, git_store, godot_builder, meshy, skills
+from . import assets, config, git_store, godot_builder, providers_3d, skills
 
 _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\s]+$")
 _BINARY_EXTENSIONS = {
@@ -142,7 +142,7 @@ TOOL_DEFS: list[dict[str, Any]] = [
         "name": "propose_plan",
         "description": (
             "向用户展示紧凑的初始方向/方案确认卡片。当用户未开启自动确认时，本工具会暂停等待用户点击确认，"
-            "用于新项目定方向或即将消耗 Meshy 点数前。"
+            "用于新项目定方向或即将消耗 3D 生成点数前。"
         ),
         "parameters": {
             "type": "object",
@@ -152,15 +152,16 @@ TOOL_DEFS: list[dict[str, Any]] = [
                 "hero": {"type": "string", "description": "主角/核心素材 ID 或名称"},
                 "kit": {"type": "array", "items": {"type": "string"}, "description": "拟使用的素材 ID 列表"},
                 "flavors": {"type": "array", "items": {"type": "string"}, "description": "可选风格/玩法方向"},
-                "estimated_credits": {"type": "integer", "description": "预计消耗的 Meshy 点数"},
+                "estimated_credits": {"type": "integer", "description": "预计消耗的 3D 生成点数"},
             },
             "required": ["title", "pitch"],
         },
     },
     {
-        "name": "generate_3d_meshy",
+        "name": "generate_3d_asset",
         "description": (
-            "调用 Meshy v2 生成自定义 3D 模型（GLB），保存到用户素材库并自动导入工程。"
+            "调用当前配置的 3D 生成服务生成自定义 3D 模型（GLB），支持自部署腾讯混元 Hunyuan3D、"
+            "Meshy v2、Tripo3D 与自定义 HTTP 3D，保存到用户素材库并自动导入工程。"
             "仅在用户上传了自定义参考图或明确要求生成自定义 3D 模型时使用，且应先用 propose_plan 确认。"
         ),
         "parameters": {
@@ -200,6 +201,7 @@ _LABELS = {
     "write_project_file": "写入文件",
     "patch_project_file": "编辑文件",
     "propose_plan": "提出方案",
+    "generate_3d_asset": "生成 3D 模型",
     "generate_3d_meshy": "生成 3D 模型",
     "build_and_verify": "构建并验证",
 }
@@ -222,7 +224,7 @@ def tool_label(name: str, args: dict[str, Any] | None = None) -> str:
         return f"{base}：{query}" if query else base
     if name == "import_asset":
         return f"{base} {data.get('asset_id') or ''}".strip()
-    if name == "generate_3d_meshy":
+    if name in ("generate_3d_asset", "generate_3d_meshy"):
         return f"{base} {data.get('asset_name') or ''}".strip()
     if name == "propose_plan":
         return f"{base}：{data.get('title') or ''}".strip()
@@ -445,6 +447,13 @@ def _tool_propose_plan(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]
     except (TypeError, ValueError):
         estimated_credits = 0
     settings = config.get_settings(ctx.data_dir, redact=True)
+    provider_3d = str(settings.get("gen3d_provider") or "meshy")
+    provider_3d_label = str(
+        settings.get("gen3d_provider_label")
+        or config.PROVIDER_3D_LABELS.get(provider_3d, provider_3d)
+    )
+    if provider_3d in ("hunyuan3d", "custom"):
+        estimated_credits = 0
     requires_approval = not bool(settings.get("auto_approve_plan", False))
     card = {
         "title": title,
@@ -453,6 +462,8 @@ def _tool_propose_plan(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]
         "kit": kit,
         "flavors": flavors,
         "estimated_credits": estimated_credits,
+        "provider_3d": provider_3d,
+        "provider_3d_label": provider_3d_label,
         "requires_approval": requires_approval,
     }
     if requires_approval:
@@ -503,54 +514,45 @@ def _tool_propose_plan(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]
     return {"ok": True, "summary": "用户未确认方案，已取消", "data": data}
 
 
-def _tool_generate_3d_meshy(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
+def _tool_generate_3d_asset(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:
     settings = config.get_settings(ctx.data_dir, redact=True)
     if not settings.get("auto_approve_plan", False) and not ctx.plan_approved:
         raise ValueError("请先调用 propose_plan 让用户确认方案，再生成 3D 模型")
     raw = str(args.get("prompt_or_image") or args.get("prompt") or "").strip()
     asset_name = str(args.get("asset_name") or "custom_model").strip() or "custom_model"
-    image_b64: str | None = None
-    prompt = raw
-    if raw and _looks_like_image_base64(raw):
-        image_b64 = raw if raw.startswith("data:image/") else f"data:image/png;base64,{raw}"
-        prompt = asset_name
-    else:
-        image_bytes = _resolve_image_reference(ctx, raw) if raw else None
-        if image_bytes is not None:
-            image_b64 = base64.b64encode(image_bytes).decode("ascii")
-            prompt = asset_name
-    cost = ctx.get_cost() or {}
-    result = meshy.generate_3d(
+    result = providers_3d.generate_3d(
         ctx.data_dir,
-        prompt=prompt or asset_name,
-        image_b64=image_b64,
-        asset_name=asset_name,
-        project_credits=int(cost.get("meshy_credits") or 0),
-        project_id=ctx.project_id,
+        ctx.project_id,
+        raw or asset_name,
+        asset_name,
+        media_dir=ctx.media_dir,
     )
+    provider = str(result.get("provider") or "meshy")
+    provider_label = str(result.get("provider_label") or provider)
     item = assets.save_vault_asset(
         ctx.data_dir,
         name=asset_name,
         glb_bytes=result["glb_bytes"],
         category="character",
         theme="custom",
-        description=(prompt or "Meshy 生成模型")[:240],
-        source="meshy",
+        description=f"{provider_label} 生成模型：{(raw or asset_name)[:200]}",
+        source=provider,
     )
     imported = assets.import_asset_to_project(
         ctx.data_dir, item["id"], ctx.work_dir, dest_name=asset_name
     )
-    credits = int(result["credits_consumed"])
+    credits = int(result.get("credits") or 0)
     ctx.add_cost(meshy_credits=credits)
     return {
         "ok": True,
-        "summary": f"生成并导入 3D 模型 {asset_name}（{credits} 点）",
+        "summary": f"生成并导入 3D 模型 {asset_name}（{provider_label}，{credits} 点）",
         "data": {
             "asset": item,
             "imported": imported,
             "credits_consumed": credits,
+            "provider": provider,
+            "provider_label": provider_label,
             "task_id": result.get("task_id"),
-            "mode": result.get("mode"),
             "mock": bool(result.get("mock")),
         },
     }
@@ -625,7 +627,8 @@ _HANDLERS: dict[str, Callable[[dict[str, Any], ToolContext], dict[str, Any]]] = 
     "write_project_file": _tool_write_project_file,
     "patch_project_file": _tool_patch_project_file,
     "propose_plan": _tool_propose_plan,
-    "generate_3d_meshy": _tool_generate_3d_meshy,
+    "generate_3d_asset": _tool_generate_3d_asset,
+    "generate_3d_meshy": _tool_generate_3d_asset,
     "build_and_verify": _tool_build_and_verify,
 }
 
