@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from . import __version__, assets, config, godot_builder, llm, meshy, projects, skills
+from . import __version__, assets, config, godot_builder, projects, skills
 from .agent import AgentBusyError, AgentRunner
 from .projects import ProjectStore
 
@@ -108,6 +108,18 @@ def _decode_b64(value: Any, label: str) -> bytes:
         raise ValueError(f"{label} base64 数据无效") from None
 
 
+_ASSET_CATEGORIES = ("character", "vehicle", "environment", "prop")
+
+
+def _normalize_asset_category(value: Any) -> str:
+    category = str(value or "").strip().lower()
+    if not category:
+        return "character"
+    if category not in _ASSET_CATEGORIES:
+        raise ValueError("素材分类仅支持 character、vehicle、environment 或 prop")
+    return category
+
+
 def create_app(
     data_dir: str | os.PathLike[str] | None = None,
     preview_base: str | None = None,
@@ -173,16 +185,15 @@ def create_app(
     def check() -> dict[str, Any]:
         environment = godot_builder.check_environment()
         raw = config.get_settings(root, redact=False)
-        llm_configured = (
-            bool(str(raw.get("llm_api_key") or "").strip())
-            or llm.is_mock()
-            or str(raw.get("llm_protocol") or "").lower() == "mock"
-        )
-        meshy_configured = bool(str(raw.get("meshy_api_key") or "").strip()) or meshy.is_mock()
+        llm_mode = config.llm_mode(raw)
+        meshy_mode = config.meshy_mode(raw)
         return {
             **environment,
-            "llm_configured": bool(llm_configured),
-            "meshy_configured": bool(meshy_configured),
+            "llm_configured": llm_mode != "unconfigured",
+            "meshy_configured": meshy_mode != "unconfigured",
+            "llm_mode": llm_mode,
+            "meshy_mode": meshy_mode,
+            "settings_path": str(config.settings_path(root)),
         }
 
     # ---- Skills --------------------------------------------------------
@@ -211,7 +222,7 @@ def create_app(
         if len(body) > 70 * 1024 * 1024:
             raise ValueError("上传内容过大")
         name = "未命名模型"
-        category = "character"
+        category = ""
         theme = "custom"
         description = ""
         source = "upload"
@@ -238,7 +249,7 @@ def create_app(
             file_bytes = _decode_b64(raw_b64, "GLB 文件")
             filename = str(data.get("filename") or data.get("file_name") or "") or None
             name = str(data.get("name") or (Path(filename).stem if filename else "") or "未命名模型")
-            category = str(data.get("category") or "character")
+            category = str(data.get("category") or "")
             theme = str(data.get("theme") or "custom")
             description = str(data.get("description") or "")
             source = str(data.get("source") or "upload")
@@ -263,14 +274,14 @@ def create_app(
                 else:
                     fields[lowered] = payload.decode("utf-8", errors="replace")
             name = fields.get("name") or (Path(filename).stem if filename else "") or "未命名模型"
-            category = fields.get("category") or "character"
+            category = fields.get("category") or ""
             theme = fields.get("theme") or "custom"
             description = fields.get("description") or ""
             source = fields.get("source") or "upload"
         elif content_type.startswith(("model/gltf-binary", "application/octet-stream")):
             file_bytes = body
             name = request.query_params.get("name") or "未命名模型"
-            category = request.query_params.get("category") or "character"
+            category = request.query_params.get("category") or ""
             theme = request.query_params.get("theme") or "custom"
             description = request.query_params.get("description") or ""
             source = "upload"
@@ -279,6 +290,7 @@ def create_app(
 
         if not file_bytes:
             raise ValueError("缺少 GLB 文件数据")
+        category = _normalize_asset_category(category)
         return assets.save_vault_asset(
             root,
             name=name,

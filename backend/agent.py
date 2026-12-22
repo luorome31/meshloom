@@ -113,7 +113,7 @@ def _compact_tool_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
         keys = ("credits_consumed", "task_id", "imported")
         return {key: data.get(key) for key in keys if key in data}
     if name == "propose_plan":
-        keys = ("approved", "cancelled", "title", "selected_flavor")
+        keys = ("approved", "cancelled", "action", "feedback", "title", "selected_flavor")
         return {key: data.get(key) for key in keys if key in data}
     if name == "read_project_file":
         return {"path": data.get("path")}
@@ -386,21 +386,43 @@ class AgentRunner:
         feedback: str = "",
         selected_flavor: str = "",
     ) -> dict[str, Any]:
+        feedback_text = str(feedback or "").strip()
         with self._lock:
             run = self._runs.get(pid)
             if run is None or run.done.is_set() or not run.waiting_approval:
                 raise ValueError("当前没有待确认的方案")
             run.approval_decision = {
                 "approved": bool(approved),
-                "feedback": str(feedback or ""),
+                "feedback": feedback_text,
                 "selected_flavor": str(selected_flavor or ""),
             }
             run.pending_approval = None
             run.waiting_approval = False
+        if not approved and feedback_text:
+            try:
+                self.store.append_message(
+                    pid,
+                    {
+                        "id": uuid.uuid4().hex,
+                        "role": "user",
+                        "content": feedback_text,
+                        "created_at": _now_iso(),
+                        "images": [],
+                        "assets": [],
+                    },
+                )
+            except Exception:  # noqa: BLE001, S110 - best-effort persistence
+                pass
+        try:
+            self.store.update_fields(pid, pending_approval=None)
+        except Exception:  # noqa: BLE001, S110 - best-effort persistence
+            pass
+        with self._lock:
             run.approval_event.set()
         return {"ok": True, "approved": bool(approved)}
 
     def stop(self, pid: str) -> dict[str, Any]:
+        cleared_pending = False
         with self._lock:
             run = self._runs.get(pid)
             if run is None or run.done.is_set():
@@ -410,7 +432,13 @@ class AgentRunner:
                 run.approval_decision = {"approved": False, "cancelled": True}
                 run.pending_approval = None
                 run.waiting_approval = False
+                cleared_pending = True
                 run.approval_event.set()
+        if cleared_pending:
+            try:
+                self.store.update_fields(pid, pending_approval=None)
+            except Exception:  # noqa: BLE001, S110 - best-effort persistence
+                pass
         return {"ok": True, "stopped": True}
 
     # ---- agent loop -----------------------------------------------------
@@ -554,6 +582,10 @@ class AgentRunner:
                     run.approval_decision = None
                 run.pending_approval = card
                 run.waiting_approval = card is not None
+            try:
+                self.store.update_fields(pid, pending_approval=card)
+            except Exception:  # noqa: BLE001, S110 - best-effort persistence
+                pass
 
         def wait_for_approval(card: dict[str, Any]) -> dict[str, Any]:
             return self._wait_for_approval(pid, run)
@@ -733,6 +765,12 @@ class AgentRunner:
                         "selected_flavor": data.get("selected_flavor"),
                     }
                 if data.get("cancelled") or run.cancel.is_set():
+                    if data.get("cancelled") and not run.cancel.is_set():
+                        state["status"] = "completed"
+                        state["message"] = "已取消方案"
+                        texts.append(
+                            "好的，已取消这个方案。你可以告诉我新的方向或风格，我再重新规划。"
+                        )
                     stop_after_tools = True
                     break
                 if name == "build_and_verify":
@@ -824,7 +862,7 @@ class AgentRunner:
                 pass
         persisted_status = "error" if status == "error" else ("ready" if status == "completed" else "idle")
         try:
-            self.store.set_status(pid, persisted_status)
+            self.store.update_fields(pid, status=persisted_status, pending_approval=None)
         except Exception:  # noqa: BLE001, S110 - best-effort persistence
             pass
         with self._lock:

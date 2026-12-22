@@ -31,10 +31,74 @@ _PID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,96}$")
 _MAX_IMAGE_BYTES = 16 * 1024 * 1024
 _COPY_SKIP = {".git", ".godot", "__pycache__", "node_modules"}
+BINARY_EXTENSIONS = {
+    ".ttf",
+    ".otf",
+    ".glb",
+    ".gltf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".wav",
+    ".ogg",
+    ".mp3",
+    ".wasm",
+    ".pck",
+    ".zip",
+    ".bin",
+}
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def is_binary_file(path: Path, data: bytes | None = None) -> bool:
+    """Return True when a project file should never be decoded as text."""
+    if path.suffix.lower() in BINARY_EXTENSIONS:
+        return True
+    if data is None:
+        try:
+            with path.open("rb") as handle:
+                data = handle.read(4096)
+        except OSError:
+            return False
+    return b"\x00" in data[:4096]
+
+
+def _starter_controls(starter_dir: Path) -> str:
+    try:
+        text = (starter_dir / "scripts" / "main.gd").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    for line in text.splitlines()[:40]:
+        stripped = line.strip()
+        if stripped.startswith("##") and "操作" in stripped:
+            controls = stripped.lstrip("#").strip()
+            if "：" in controls:
+                controls = controls.split("：", 1)[1].strip()
+            elif ":" in controls:
+                controls = controls.split(":", 1)[1].strip()
+            if controls:
+                return controls
+    return ""
+
+
+def _starter_welcome_text(starter_meta: dict[str, Any], starter_dir: Path | None) -> str:
+    title = str(starter_meta.get("title") or "起始项目").strip()
+    subtitle = str(starter_meta.get("subtitle") or "").strip()
+    description = str(starter_meta.get("description") or "").strip()
+    controls = _starter_controls(starter_dir) if starter_dir is not None else ""
+    lines = [f"《{title}》已经创建完成，正在生成可试玩的 3D 预览。"]
+    if subtitle:
+        lines.append(subtitle)
+    if description:
+        lines.append(description)
+    if controls:
+        lines.append(f"操作说明：{controls}")
+    lines.append("你可以直接在右侧试玩；如果想调整玩法、镜头、难度或美术风格，直接告诉我即可。")
+    return "\n\n".join(lines)
 
 
 def _default_cost() -> dict[str, Any]:
@@ -299,6 +363,7 @@ class ProjectStore:
             self.preview_base = f"http://127.0.0.1:{port}"
         self._lock = threading.RLock()
         self._project_locks: dict[str, threading.RLock] = {}
+        self._starter_builds: dict[str, threading.Thread] = {}
 
     # ---- paths & locks --------------------------------------------------
     def _validate_pid(self, pid: str) -> str:
@@ -314,6 +379,11 @@ class ProjectStore:
                 lock = threading.RLock()
                 self._project_locks[pid] = lock
             return lock
+
+    def _starter_build_running(self, pid: str) -> bool:
+        with self._lock:
+            thread = self._starter_builds.get(pid)
+        return bool(thread is not None and thread.is_alive())
 
     def project_dir(self, pid: str) -> Path:
         return self.projects_root / self._validate_pid(pid)
@@ -459,6 +529,10 @@ class ProjectStore:
             if self.agent is not None
             else {"running": False, "pending_approval": None, "status": None}
         )
+        building = self._starter_build_running(pid) and record.get("status") == "building"
+        pending = runtime.get("pending_approval")
+        if pending is None and runtime.get("running") and record.get("pending_approval"):
+            pending = record.get("pending_approval")
         messages = record.get("messages") or []
         last_message = ""
         if messages:
@@ -471,8 +545,9 @@ class ProjectStore:
             "created_at": record.get("created_at"),
             "updated_at": record.get("updated_at"),
             "status": runtime.get("status") or record.get("status") or "idle",
-            "running": bool(runtime.get("running")),
-            "pending_approval": runtime.get("pending_approval"),
+            "running": bool(runtime.get("running")) or building,
+            "building": building,
+            "pending_approval": pending,
             "preview_url": record.get("preview_url"),
             "screenshot_url": record.get("screenshot_url"),
             "current_version": record.get("current_version"),
@@ -506,8 +581,11 @@ class ProjectStore:
             if self.agent is not None
             else {"running": False, "pending_approval": None, "status": None}
         )
-        running = bool(runtime.get("running"))
+        building = self._starter_build_running(pid) and record.get("status") == "building"
+        running = bool(runtime.get("running")) or building
         pending = runtime.get("pending_approval")
+        if pending is None and runtime.get("running") and record.get("pending_approval"):
+            pending = record.get("pending_approval")
         status = runtime.get("status") or record.get("status") or "idle"
         current_version = record.get("current_version") or (
             versions[0]["short_sha"] if versions else None
@@ -520,6 +598,7 @@ class ProjectStore:
             "updated_at": record.get("updated_at"),
             "status": status,
             "running": running,
+            "building": building,
             "pending_approval": pending,
             "messages": record.get("messages") or [],
             "versions": versions,
@@ -640,6 +719,17 @@ class ProjectStore:
                         "assets": asset_ids,
                     }
                 )
+            elif starter_meta is not None:
+                messages.append(
+                    {
+                        "id": uuid.uuid4().hex,
+                        "role": "assistant",
+                        "content": _starter_welcome_text(starter_meta, starter_dir),
+                        "created_at": created_at,
+                        "tool_calls": [],
+                        "status": "completed",
+                    }
+                )
 
             record: dict[str, Any] = {
                 "id": pid,
@@ -649,7 +739,8 @@ class ProjectStore:
                 "prompt": clean_prompt,
                 "starter_id": clean_starter,
                 "reference_image": reference_image,
-                "status": "idle",
+                "status": "building" if starter_dir is not None else "idle",
+                "pending_approval": None,
                 "messages": messages,
                 "prompt_message_id": prompt_message_id,
                 "cost": _default_cost(),
@@ -668,27 +759,70 @@ class ProjectStore:
             raise
 
         if starter_dir is not None:
+            self._start_starter_build(pid)
+        return self.get_state(pid)
+
+    def _start_starter_build(self, pid: str) -> None:
+        """Build a freshly scaffolded starter in the background (non-blocking)."""
+
+        def worker() -> None:
+            record: dict[str, Any] = {}
             try:
-                self.build(pid, export_web=True, commit_if_dirty=False, emit=False)
+                if self.agent is not None:
+                    self.agent.publish(
+                        pid,
+                        {
+                            "type": "status",
+                            "stage": "building",
+                            "label": "正在构建起始项目",
+                        },
+                    )
+                self.build(pid, export_web=True, commit_if_dirty=False, emit=True)
             except Exception as exc:  # noqa: BLE001 - keep project creation resilient
                 with self._plock(pid):
-                    record = self.get_record(pid)
-                    record["last_build"] = {
-                        "ok": False,
-                        "imported": False,
-                        "started": False,
-                        "web_ready": False,
-                        "errors": [str(exc)],
-                        "version": record.get("current_version"),
-                        "preview_url": record.get("preview_url"),
-                        "screenshot_url": record.get("screenshot_url"),
-                        "log": "",
-                        "duration_ms": 0,
-                    }
-                    record["status"] = "error"
-                    record["updated_at"] = _now_iso()
-                    self._write_record(pid, record)
-        return self.get_state(pid)
+                    try:
+                        record = self.get_record(pid)
+                    except (FileNotFoundError, ValueError):
+                        record = {}
+                    if record:
+                        record["last_build"] = {
+                            "ok": False,
+                            "imported": False,
+                            "started": False,
+                            "web_ready": False,
+                            "errors": [str(exc)],
+                            "version": record.get("current_version"),
+                            "preview_url": record.get("preview_url"),
+                            "screenshot_url": record.get("screenshot_url"),
+                            "log": "",
+                            "duration_ms": 0,
+                        }
+                        record["status"] = "error"
+                        record["updated_at"] = _now_iso()
+                        self._write_record(pid, record)
+                if self.agent is not None:
+                    self.agent.publish(
+                        pid,
+                        {
+                            "type": "build_update",
+                            "ok": False,
+                            "web_ready": False,
+                            "preview_url": record.get("preview_url"),
+                            "screenshot_url": record.get("screenshot_url"),
+                            "errors": [str(exc)],
+                            "version": record.get("current_version"),
+                        },
+                    )
+            finally:
+                with self._lock:
+                    self._starter_builds.pop(pid, None)
+
+        thread = threading.Thread(
+            target=worker, name=f"starter-build-{pid[:8]}", daemon=True
+        )
+        with self._lock:
+            self._starter_builds[pid] = thread
+        thread.start()
 
     def delete(self, pid: str) -> dict[str, Any]:
         project_root = self.project_dir(pid)
@@ -730,8 +864,12 @@ class ProjectStore:
             raise ValueError("文件路径超出工程目录")
         if not target.is_file():
             raise FileNotFoundError(f"文件不存在：{rel}")
-        content = target.read_text(encoding="utf-8", errors="replace")
-        return {"path": rel, "content": content}
+        data = target.read_bytes()
+        size = len(data)
+        if is_binary_file(target, data[:4096]):
+            return {"path": rel, "binary": True, "size_bytes": size, "content": ""}
+        content = data.decode("utf-8", errors="replace")
+        return {"path": rel, "binary": False, "size_bytes": size, "content": content}
 
     def get_diff(self, pid: str, commit: str | None = None) -> dict[str, Any]:
         self.get_record(pid)

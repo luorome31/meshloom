@@ -27,8 +27,38 @@ VALID_THEMES = ("dark", "light")
 _LOCK = threading.RLock()
 
 
+_TRUTHY = ("1", "true", "yes", "on")
+
+
+def settings_path(data_dir: str | os.PathLike[str]) -> Path:
+    """Return the resolved path of the persisted settings file."""
+    return Path(data_dir).expanduser().resolve() / "settings.json"
+
+
 def _settings_path(data_dir: str | os.PathLike[str]) -> Path:
-    return Path(data_dir).expanduser() / "settings.json"
+    return settings_path(data_dir)
+
+
+def _env_mock(name: str) -> bool:
+    return str(os.environ.get(name, "")).strip().lower() in _TRUTHY
+
+
+def llm_mode(data: dict[str, Any]) -> str:
+    """Classify LLM configuration as ``mock``, ``live`` or ``unconfigured``."""
+    if _env_mock("STUDIO_MOCK_LLM") or str(data.get("llm_protocol") or "").strip().lower() == "mock":
+        return "mock"
+    if str(data.get("llm_api_key") or "").strip():
+        return "live"
+    return "unconfigured"
+
+
+def meshy_mode(data: dict[str, Any]) -> str:
+    """Classify Meshy configuration as ``mock``, ``live`` or ``unconfigured``."""
+    if _env_mock("STUDIO_MOCK_MESHY"):
+        return "mock"
+    if str(data.get("meshy_api_key") or "").strip():
+        return "live"
+    return "unconfigured"
 
 
 def _coerce_bool(value: Any, field: str) -> bool:
@@ -75,9 +105,9 @@ def _read_raw(data_dir: str | os.PathLike[str]) -> dict[str, Any]:
 
 
 def _write_raw(data_dir: str | os.PathLike[str], data: dict[str, Any]) -> None:
-    root = Path(data_dir).expanduser()
-    root.mkdir(parents=True, exist_ok=True)
-    path = root / "settings.json"
+    path = settings_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    root = path.parent
     payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     fd, tmp_name = tempfile.mkstemp(prefix=".settings-", dir=str(root))
     try:
@@ -104,6 +134,9 @@ def get_settings(data_dir: str | os.PathLike[str], redact: bool = True) -> dict[
     public = {key: value for key, value in data.items() if key not in SECRET_FIELDS}
     public["has_llm_key"] = bool(str(data.get("llm_api_key") or "").strip())
     public["has_meshy_key"] = bool(str(data.get("meshy_api_key") or "").strip())
+    public["llm_mode"] = llm_mode(data)
+    public["meshy_mode"] = meshy_mode(data)
+    public["settings_path"] = str(settings_path(data_dir))
     return public
 
 

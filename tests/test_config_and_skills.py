@@ -105,6 +105,30 @@ def test_empty_secret_keeps_existing_and_none_clears_it(tmp_path: Path) -> None:
     assert cleared_meshy["has_meshy_key"] is False
 
 
+def test_settings_expose_modes_and_settings_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("STUDIO_MOCK_LLM", raising=False)
+    monkeypatch.delenv("STUDIO_MOCK_MESHY", raising=False)
+    settings = config.get_settings(tmp_path)
+    assert settings["llm_mode"] == "unconfigured"
+    assert settings["meshy_mode"] == "unconfigured"
+    assert settings["settings_path"] == str((tmp_path / "settings.json").resolve())
+
+    live = config.update_settings(
+        tmp_path, {"llm_api_key": "sk-live", "meshy_api_key": "msy-live"}
+    )
+    assert live["llm_mode"] == "live"
+    assert live["meshy_mode"] == "live"
+
+    mock_llm = config.update_settings(tmp_path, {"llm_protocol": "mock"})
+    assert mock_llm["llm_mode"] == "mock"
+    assert mock_llm["meshy_mode"] == "live"
+
+    monkeypatch.setenv("STUDIO_MOCK_MESHY", "1")
+    assert config.get_settings(tmp_path)["meshy_mode"] == "mock"
+
+
 def test_null_meshy_limit_is_allowed_and_persisted(tmp_path: Path) -> None:
     updated = config.update_settings(tmp_path, {"meshy_limit_credits": None})
     assert updated["meshy_limit_credits"] is None

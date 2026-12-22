@@ -19,7 +19,7 @@ import pytest
 import uvicorn
 from PIL import Image
 
-from backend import git_store, godot_builder, meshy, server
+from backend import git_store, godot_builder, llm, meshy, server
 
 
 def _png_bytes() -> bytes:
@@ -115,22 +115,31 @@ def _read_sse(
     pid: str,
     stop_types: str | tuple[str, ...] = "run_done",
     timeout: float = 60.0,
+    last_event_id: int = 0,
 ) -> list[dict[str, object]]:
     if isinstance(stop_types, str):
         stop_types = (stop_types,)
     events: list[dict[str, object]] = []
-    headers = {"Last-Event-ID": "0", "Accept": "text/event-stream"}
+    headers = {"Last-Event-ID": str(last_event_id), "Accept": "text/event-stream"}
     request_timeout = httpx.Timeout(timeout, connect=5.0, read=timeout)
     with client.stream(
         "GET", f"/api/projects/{pid}/events", headers=headers, timeout=request_timeout
     ) as response:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
+        current_id = last_event_id
         for line in response.iter_lines():
             if not line or line.startswith(":"):
                 continue
+            if line.startswith("id:"):
+                try:
+                    current_id = int(line[3:].strip())
+                except ValueError:
+                    pass
+                continue
             if line.startswith("data: "):
                 event = json.loads(line[6:])
+                event["_seq"] = current_id
                 events.append(event)
                 if event.get("type") in stop_types:
                     break
@@ -164,6 +173,9 @@ def test_system_settings_skills_assets_and_check(studio_server: SimpleNamespace)
     assert settings["llm_protocol"] == "openai"
     assert settings["has_llm_key"] is False
     assert settings["has_meshy_key"] is False
+    assert settings["llm_mode"] == "mock"
+    assert settings["meshy_mode"] == "mock"
+    assert settings["settings_path"] == str((s.data_dir / "settings.json").resolve())
     assert "llm_api_key" not in settings
     assert "meshy_api_key" not in settings
 
@@ -207,9 +219,15 @@ def test_system_settings_skills_assets_and_check(studio_server: SimpleNamespace)
         "bwrap",
         "llm_configured",
         "meshy_configured",
+        "llm_mode",
+        "meshy_mode",
+        "settings_path",
     }
     assert check_data["llm_configured"] is True
     assert check_data["meshy_configured"] is True
+    assert check_data["llm_mode"] == "mock"
+    assert check_data["meshy_mode"] == "mock"
+    assert check_data["settings_path"] == str((s.data_dir / "settings.json").resolve())
 
     skills_response = s.client.get("/api/skills")
     assert skills_response.status_code == 200
@@ -432,9 +450,7 @@ def test_agent_chat_rejection_cancels_plan_without_building(
     first_events = _read_sse(s.client, pid, stop_types="pitch_card")
     assert any(event["type"] == "pitch_card" for event in first_events)
 
-    reject = s.client.post(
-        f"/api/projects/{pid}/approve", json={"approved": False, "feedback": "换一个方向"}
-    )
+    reject = s.client.post(f"/api/projects/{pid}/approve", json={"approved": False})
     assert reject.status_code == 200
     assert reject.json() == {"ok": True, "approved": False}
 
@@ -442,7 +458,7 @@ def test_agent_chat_rejection_cancels_plan_without_building(
     done = next(event for event in events if event["type"] == "run_done")
     assert done["status"] == "completed"
     tool_names = [event["name"] for event in events if event["type"] == "tool_start"]
-    assert "propose_plan" in tool_names
+    assert tool_names.count("propose_plan") == 1
     assert "write_project_file" not in tool_names
     assert "build_and_verify" not in tool_names
 
@@ -453,6 +469,68 @@ def test_agent_chat_rejection_cancels_plan_without_building(
     assert assistant_messages
     assert "取消" in assistant_messages[-1]["content"]
     assert not s.build_calls
+
+
+def test_agent_chat_plan_feedback_revises_and_approves(
+    studio_server: SimpleNamespace,
+) -> None:
+    s = studio_server
+    pid = _create_project(s, "修订方案测试")["id"]
+    _start_chat(s, pid, "做一个骑士冒险游戏")
+
+    first_events = _read_sse(s.client, pid, stop_types="pitch_card")
+    first_pitch = next(event for event in first_events if event["type"] == "pitch_card")
+    first_seq = int(first_events[-1]["_seq"])
+
+    feedback = "改成赛博朋克风格，并加入更多骷髅敌人"
+    revise = s.client.post(
+        f"/api/projects/{pid}/approve",
+        json={"approved": False, "feedback": feedback},
+    )
+    assert revise.status_code == 200
+    assert revise.json() == {"ok": True, "approved": False}
+
+    second_events = _read_sse(
+        s.client, pid, stop_types="pitch_card", last_event_id=first_seq
+    )
+    second_pitch = next(event for event in second_events if event["type"] == "pitch_card")
+    assert second_pitch["title"] != first_pitch["title"]
+    assert feedback in str(second_pitch["pitch"]) or feedback in str(second_pitch["title"])
+    assert any(
+        event["type"] == "tool_start" and event.get("name") == "propose_plan"
+        for event in second_events
+    )
+    second_seq = int(second_events[-1]["_seq"])
+
+    paused = s.client.get(f"/api/projects/{pid}").json()
+    assert paused["running"] is True
+    assert paused["status"] == "awaiting_approval"
+    assert paused["pending_approval"] is not None
+    assert paused["pending_approval"]["title"] == second_pitch["title"]
+    assert any(
+        message.get("role") == "user" and message.get("content") == feedback
+        for message in paused["messages"]
+    )
+
+    approve = s.client.post(f"/api/projects/{pid}/approve", json={"approved": True})
+    assert approve.status_code == 200
+    assert approve.json() == {"ok": True, "approved": True}
+
+    final_events = _read_sse(
+        s.client, pid, stop_types="run_done", last_event_id=second_seq
+    )
+    done = next(event for event in final_events if event["type"] == "run_done")
+    assert done["status"] == "completed"
+    final_tools = [event["name"] for event in final_events if event["type"] == "tool_start"]
+    assert "build_and_verify" in final_tools
+
+    state = s.client.get(f"/api/projects/{pid}").json()
+    assert state["running"] is False
+    assert state["pending_approval"] is None
+    assert state["status"] == "ready"
+    assert state["preview_url"]
+    assert state["screenshot_url"]
+    assert s.build_calls
 
 
 def test_agent_stop_cancels_pending_approval_run(studio_server: SimpleNamespace) -> None:
@@ -540,3 +618,236 @@ def test_meshy_credit_limit_enforcement_in_mock_mode(studio_server: SimpleNamesp
     )
     assert second["credits_consumed"] == meshy.ESTIMATED_CREDITS
     assert meshy.read_ledger(s.data_dir)["total_credits"] == 60
+
+
+def test_project_file_binary_safety(studio_server: SimpleNamespace) -> None:
+    s = studio_server
+    state = _create_project(s, "二进制文件测试")
+    pid = state["id"]
+    workdir = Path(state["workdir"])
+
+    text_file = workdir / "notes.txt"
+    text_file.write_text("hello world\n", encoding="utf-8")
+    text_resp = s.client.get(f"/api/projects/{pid}/file", params={"path": "notes.txt"})
+    assert text_resp.status_code == 200
+    text_data = text_resp.json()
+    assert text_data["binary"] is False
+    assert text_data["content"] == "hello world\n"
+    assert text_data["size_bytes"] == len(b"hello world\n")
+
+    glb_payload = b"glTF" + b"\x00\x01\x02\x03binary"
+    (workdir / "assets").mkdir(exist_ok=True)
+    (workdir / "assets" / "hero.glb").write_bytes(glb_payload)
+    glb_resp = s.client.get(
+        f"/api/projects/{pid}/file", params={"path": "assets/hero.glb"}
+    )
+    assert glb_resp.status_code == 200
+    glb_data = glb_resp.json()
+    assert glb_data == {
+        "path": "assets/hero.glb",
+        "binary": True,
+        "size_bytes": len(glb_payload),
+        "content": "",
+    }
+
+    nul_payload = b"text with \x00 nul byte"
+    (workdir / "nul.txt").write_bytes(nul_payload)
+    nul_resp = s.client.get(f"/api/projects/{pid}/file", params={"path": "nul.txt"})
+    assert nul_resp.status_code == 200
+    nul_data = nul_resp.json()
+    assert nul_data["binary"] is True
+    assert nul_data["content"] == ""
+    assert nul_data["size_bytes"] == len(nul_payload)
+
+
+def test_starter_project_creation_is_non_blocking(
+    studio_server: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    s = studio_server
+    release = threading.Event()
+    started = threading.Event()
+
+    def slow_build(work_dir, out_preview_dir, screenshot_path, export_web=True):
+        started.set()
+        assert release.wait(timeout=10)
+        preview = Path(out_preview_dir)
+        preview.mkdir(parents=True, exist_ok=True)
+        (preview / "index.html").write_text(
+            "<!doctype html><html><body>starter</body></html>", encoding="utf-8"
+        )
+        shot_str = None
+        if screenshot_path is not None:
+            shot = Path(screenshot_path)
+            shot.parent.mkdir(parents=True, exist_ok=True)
+            shot.write_bytes(_png_bytes())
+            shot_str = str(shot)
+        return {
+            "ok": True,
+            "imported": True,
+            "started": True,
+            "web_ready": bool(export_web),
+            "errors": [],
+            "log": "slow starter build",
+            "screenshot_path": shot_str,
+            "duration_ms": 5,
+        }
+
+    monkeypatch.setattr(godot_builder, "build_project", slow_build)
+
+    start = time.monotonic()
+    response = s.client.post("/api/projects", json={"starter_id": "dungeon-knight"})
+    elapsed = time.monotonic() - start
+    assert response.status_code == 200, response.text
+    assert elapsed < 1.5
+    state = response.json()
+    pid = state["id"]
+    assert state["status"] == "building"
+    assert state["running"] is True
+    assert state["building"] is True
+    assert state["pending_approval"] is None
+    welcome = [m for m in state["messages"] if m.get("role") == "assistant"]
+    assert welcome
+    welcome_text = welcome[-1]["content"]
+    assert "圣殿遗迹寻宝" in welcome_text
+    assert "骑士" in welcome_text
+    assert "操作" in welcome_text or "WASD" in welcome_text
+
+    live = s.client.get(f"/api/projects/{pid}").json()
+    assert live["status"] == "building"
+    assert live["running"] is True
+
+    release.set()
+    deadline = time.monotonic() + 10
+    final = None
+    while time.monotonic() < deadline:
+        current = s.client.get(f"/api/projects/{pid}").json()
+        if current["status"] == "ready" and current["preview_url"] and current["screenshot_url"]:
+            final = current
+            break
+        time.sleep(0.05)
+    assert final is not None
+    assert final["running"] is False
+    assert final["building"] is False
+    assert final["preview_url"]
+    assert final["screenshot_url"]
+    assert started.is_set()
+
+    events = _read_sse(s.client, pid, stop_types="build_update")
+    types = [event["type"] for event in events]
+    assert "status" in types
+    assert "build_update" in types
+    build_event = next(event for event in events if event["type"] == "build_update")
+    assert build_event["ok"] is True
+    assert build_event["web_ready"] is True
+
+
+def test_asset_upload_category_json_and_multipart(studio_server: SimpleNamespace) -> None:
+    s = studio_server
+    glb = meshy.make_mock_glb("CategoryHero")
+
+    json_resp = s.client.post(
+        "/api/assets/upload",
+        json={
+            "name": "载具模型",
+            "glb_b64": base64.b64encode(glb).decode("ascii"),
+            "category": "vehicle",
+        },
+    )
+    assert json_resp.status_code == 200, json_resp.text
+    json_asset = json_resp.json()
+    assert json_asset["category"] == "vehicle"
+
+    multipart_resp = s.client.post(
+        "/api/assets/upload",
+        files={"file": ("prop.glb", glb, "model/gltf-binary")},
+        data={"name": "道具模型", "category": "prop"},
+    )
+    assert multipart_resp.status_code == 200, multipart_resp.text
+    multipart_asset = multipart_resp.json()
+    assert multipart_asset["category"] == "prop"
+
+    default_resp = s.client.post(
+        "/api/assets/upload",
+        json={
+            "name": "默认分类",
+            "glb_b64": base64.b64encode(glb).decode("ascii"),
+        },
+    )
+    assert default_resp.status_code == 200, default_resp.text
+    assert default_resp.json()["category"] == "character"
+
+    bad_resp = s.client.post(
+        "/api/assets/upload",
+        json={
+            "name": "非法分类",
+            "glb_b64": base64.b64encode(glb).decode("ascii"),
+            "category": "unknown",
+        },
+    )
+    assert bad_resp.status_code == 400
+
+    for asset in (json_asset, multipart_asset, default_resp.json()):
+        deleted = s.client.delete(f"/api/assets/{asset['id']}")
+        assert deleted.status_code == 200
+
+
+def test_mock_llm_keyword_extraction_assets_and_reference_image() -> None:
+    first = llm._mock_chat([{"role": "user", "content": "做一个骑士冒险游戏"}])
+    search_call = next(
+        call for call in first["tool_calls"] if call["name"] == "search_assets"
+    )
+    assert search_call["arguments"]["query"] == "骑士"
+
+    attached = llm._mock_chat(
+        [
+            {
+                "role": "user",
+                "content": "做一个游戏\n\n[用户引用了素材，可按需调用 import_asset 导入: mage（法师）、knight（骑士）]",
+            },
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "s", "name": "search_assets", "arguments": {"query": "法师"}}
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "s",
+                "name": "search_assets",
+                "content": '{"ok": true, "data": {"assets": [{"id": "mage"}]}}',
+            },
+        ]
+    )
+    attached_plan = next(
+        call for call in attached["tool_calls"] if call["name"] == "propose_plan"
+    )
+    assert attached_plan["arguments"]["hero"] == "mage"
+    assert attached_plan["arguments"]["kit"][0] == "mage"
+
+    reference = llm._mock_chat(
+        [
+            {
+                "role": "user",
+                "content": "请参考这张图片。",
+                "images": [{"media_type": "image/png", "data": "AAAA"}],
+            },
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "s", "name": "search_assets", "arguments": {"query": "骑士"}}
+                ],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": "s",
+                "name": "search_assets",
+                "content": '{"ok": true, "data": {"assets": [{"id": "knight"}]}}',
+            },
+        ]
+    )
+    reference_plan = next(
+        call for call in reference["tool_calls"] if call["name"] == "propose_plan"
+    )
+    assert reference_plan["arguments"]["hero"] == "参考图 → Meshy 3D"

@@ -13,6 +13,23 @@ from typing import Any
 from . import assets, config, git_store, godot_builder, meshy, skills
 
 _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\s]+$")
+_BINARY_EXTENSIONS = {
+    ".ttf",
+    ".otf",
+    ".glb",
+    ".gltf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".wav",
+    ".ogg",
+    ".mp3",
+    ".wasm",
+    ".pck",
+    ".zip",
+    ".bin",
+}
 
 
 @dataclass
@@ -339,11 +356,18 @@ def _tool_read_project_file(args: dict[str, Any], ctx: ToolContext) -> dict[str,
     size = target.stat().st_size
     if size > 512 * 1024:
         raise ValueError(f"文件过大（{size} 字节），无法通过工具读取")
-    content = target.read_text(encoding="utf-8", errors="replace")
+    data = target.read_bytes()
+    if target.suffix.lower() in _BINARY_EXTENSIONS or b"\x00" in data[:4096]:
+        return {
+            "ok": True,
+            "summary": f"{rel} 是二进制文件（{size} 字节）",
+            "data": {"path": rel, "binary": True, "size_bytes": size, "content": ""},
+        }
+    content = data.decode("utf-8", errors="replace")
     return {
         "ok": True,
         "summary": f"读取 {rel}",
-        "data": {"path": rel, "content": content},
+        "data": {"path": rel, "binary": False, "size_bytes": size, "content": content},
     }
 
 
@@ -454,7 +478,7 @@ def _tool_propose_plan(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]
             "data": {"approved": False, "cancelled": True, **card},
         }
     approved = bool(decision.get("approved"))
-    feedback = str(decision.get("feedback") or "")
+    feedback = str(decision.get("feedback") or "").strip()
     selected_flavor = str(decision.get("selected_flavor") or "")
     data = {
         "approved": approved,
@@ -465,9 +489,18 @@ def _tool_propose_plan(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]
     if approved:
         ctx.plan_approved = True
         summary = "方案已确认" + (f"（方向：{selected_flavor}）" if selected_flavor else "")
-    else:
-        summary = "用户未确认方案" + (f"：{feedback}" if feedback else "")
-    return {"ok": True, "summary": summary, "data": data}
+        return {"ok": True, "summary": summary, "data": data}
+    if feedback:
+        data["action"] = "revise"
+        data["message"] = (
+            "用户希望按反馈修改方案，请调整构想并重新调用 propose_plan 提交修订版卡片"
+        )
+        data["cancelled"] = False
+        return {"ok": True, "summary": f"用户希望按反馈修改方案：{feedback}", "data": data}
+    data["action"] = "cancel"
+    data["cancelled"] = True
+    data["message"] = "用户未确认方案且没有提供修改意见，已取消本次方案"
+    return {"ok": True, "summary": "用户未确认方案，已取消", "data": data}
 
 
 def _tool_generate_3d_meshy(args: dict[str, Any], ctx: ToolContext) -> dict[str, Any]:

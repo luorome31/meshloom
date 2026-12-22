@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from typing import Any
 
 import httpx
@@ -379,9 +380,106 @@ def _mock_tool_results(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return results
 
 
+_MOCK_SYNONYMS: tuple[tuple[str, str], ...] = (
+    ("驾驶", "汽车"),
+    ("开车", "汽车"),
+    ("赛车", "汽车"),
+    ("竞速", "汽车"),
+    ("警车", "警车"),
+    ("太空", "太空"),
+    ("星际", "太空"),
+    ("宇宙", "太空"),
+    ("飞船", "飞船"),
+    ("地牢", "地牢"),
+    ("地下城", "地牢"),
+    ("冒险", "冒险"),
+    ("骑士", "骑士"),
+    ("怪物", "enemy"),
+    ("敌人", "enemy"),
+    ("萌宠", "萌宠"),
+    ("宠物", "萌宠"),
+    ("可爱", "萌宠"),
+)
+
+
+def _extract_attached_asset_ids(text: str) -> list[str]:
+    match = re.search(r"\[用户引用了素材[^:\]]*[:：]\s*([^\]]+)\]", text)
+    if not match:
+        return []
+    ids: list[str] = []
+    for part in re.split(r"[、,，]", match.group(1)):
+        aid = re.split(r"[（(]", part.strip(), maxsplit=1)[0].strip()
+        if aid and aid not in ids:
+            ids.append(aid)
+    return ids
+
+
+def _extract_search_query(text: str) -> str:
+    cleaned = text.split("\n\n[用户引用了素材")[0].strip()
+    if not cleaned:
+        return ""
+    lowered = cleaned.lower()
+    matches: list[tuple[int, int, str]] = []
+    try:
+        from . import assets as assets_mod
+
+        items = assets_mod._builtin_items()
+    except Exception:  # noqa: BLE001 - mock search must never fail on catalog issues
+        items = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        for key in ("zh_name", "id", "name"):
+            term = str(item.get(key) or "").strip()
+            if len(term) >= 2 and term.lower() in lowered:
+                matches.append((len(term), 3, term))
+        tags = item.get("tags") if isinstance(item.get("tags"), list) else []
+        for tag in tags:
+            term = str(tag or "").strip()
+            if len(term) >= 2 and term.lower() in lowered:
+                matches.append((len(term), 1, term))
+    for trigger, term in _MOCK_SYNONYMS:
+        if trigger in cleaned:
+            matches.append((len(trigger), 2, term))
+    if matches:
+        matches.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+        return matches[0][2]
+    tokens = re.findall(r"[A-Za-z0-9_]+|[\u4e00-\u9fff]+", cleaned)
+    prefixes = (
+        "请帮我做一个",
+        "帮我做一个",
+        "帮我设计一个",
+        "请设计一个",
+        "做一个",
+        "设计一个",
+        "创建一个",
+        "生成一个",
+        "请",
+        "帮我",
+    )
+    for token in tokens:
+        candidate = token
+        for prefix in prefixes:
+            if candidate.startswith(prefix):
+                candidate = candidate[len(prefix) :]
+                break
+        for suffix in ("小游戏", "游戏", "场景", "的"):
+            if candidate.endswith(suffix) and len(candidate) > len(suffix):
+                candidate = candidate[: -len(suffix)]
+        candidate = candidate.strip()
+        if candidate:
+            return candidate[:12]
+    return cleaned[:12]
+
+
 def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
     from . import skills as skills_mod
 
+    system_text = "\n".join(
+        str(message.get("content") or "")
+        for message in messages
+        if message.get("role") == "system"
+    )
     turn_start = -1
     for index in range(len(messages) - 1, -1, -1):
         message = messages[index]
@@ -393,8 +491,10 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
     if turn_start < 0:
         user_text = ""
         turn: list[dict[str, Any]] = []
+        user_message: dict[str, Any] = {}
     else:
-        user_text = str(messages[turn_start].get("content") or "")
+        user_message = messages[turn_start] if isinstance(messages[turn_start], dict) else {}
+        user_text = str(user_message.get("content") or "")
         turn = messages[turn_start + 1 :]
     results = _mock_tool_results(turn)
     result_by_name: dict[str, list[dict[str, Any]]] = {}
@@ -404,13 +504,56 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
     text = ""
     tool_calls: list[dict[str, Any]] = []
     compact = " ".join(user_text.split("\n\n[用户引用了素材")[0].split())
+    attached_asset_ids = _extract_attached_asset_ids(user_text)
+    has_reference_image = bool(user_message.get("images")) or (
+        "用户为本项目提供了参考图" in system_text
+    )
 
     plan_results = result_by_name.get("propose_plan") or []
     if plan_results:
         plan_result = plan_results[-1]
         plan_data = plan_result.get("data") if isinstance(plan_result.get("data"), dict) else {}
+        feedback = str(plan_data.get("feedback") or "").strip()
+        action = str(plan_data.get("action") or "")
         if plan_result.get("ok") is False and plan_data.get("cancelled"):
             text = "任务已停止。"
+        elif plan_data.get("approved") is False and (action == "revise" or feedback):
+            prev_title = str(plan_data.get("title") or compact[:18] or "新游戏方案").strip()
+            prev_pitch = str(
+                plan_data.get("pitch")
+                or compact[:240]
+                or "一个可在浏览器直接试玩的 3D 小游戏。"
+            ).strip()
+            prev_hero = plan_data.get("hero") or "knight"
+            raw_kit = plan_data.get("kit")
+            prev_kit = [str(item) for item in raw_kit] if isinstance(raw_kit, list) else []
+            raw_flavors = plan_data.get("flavors")
+            prev_flavors = (
+                [str(item) for item in raw_flavors]
+                if isinstance(raw_flavors, list) and raw_flavors
+                else ["经典冒险", "极速竞速", "太空探索"]
+            )
+            try:
+                prev_credits = int(plan_data.get("estimated_credits") or 0)
+            except (TypeError, ValueError):
+                prev_credits = 0
+            revised_title = f"{prev_title} · {feedback[:18]}"[:80]
+            revised_pitch = f"根据你的反馈「{feedback}」调整：{prev_pitch}"
+            text = "好的，已根据你的反馈调整方案，请确认修订版。"
+            tool_calls = [
+                {
+                    "id": f"mock_plan_revise_{len(plan_results) + 1}",
+                    "name": "propose_plan",
+                    "arguments": {
+                        "title": revised_title,
+                        "pitch": revised_pitch,
+                        "hero": prev_hero,
+                        "kit": prev_kit,
+                        "flavors": prev_flavors,
+                        "estimated_credits": prev_credits,
+                    },
+                }
+            ]
         elif plan_data.get("approved") is False:
             text = "好的，已取消这个方案。你可以告诉我新的方向或风格，我再重新规划。"
         else:
@@ -460,11 +603,12 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
                         "arguments": {"name": available[0]["name"]},
                     }
                 )
+            search_query = _extract_search_query(user_text) or compact[:40]
             tool_calls.append(
                 {
                     "id": "mock_search_1",
                     "name": "search_assets",
-                    "arguments": {"query": compact[:80]},
+                    "arguments": {"query": search_query},
                 }
             )
         else:
@@ -478,7 +622,17 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
                     hero = str(assets[0].get("id") or hero)
                     kit = [str(item.get("id")) for item in assets[:3] if isinstance(item, dict)]
                     break
+            if attached_asset_ids:
+                hero = attached_asset_ids[0]
+                kit = attached_asset_ids + [item for item in kit if item not in attached_asset_ids]
+            elif has_reference_image:
+                hero = "参考图 → Meshy 3D"
             title = compact[:18] if compact else "星际冒险"
+            pitch = compact[:240] or "一个可在浏览器直接试玩的 3D 小游戏。"
+            if has_reference_image and not attached_asset_ids:
+                if compact in ("", "请参考这张图片。"):
+                    title = "参考图定制 3D 方案"
+                pitch = (pitch + "（将基于参考图生成专属 3D 模型）")[:240]
             text = "根据你的需求，我整理了一个初步方案，请确认方向。"
             tool_calls = [
                 {
@@ -486,7 +640,7 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
                     "name": "propose_plan",
                     "arguments": {
                         "title": title,
-                        "pitch": compact[:240] or "一个可在浏览器直接试玩的 3D 小游戏。",
+                        "pitch": pitch,
                         "hero": hero,
                         "kit": kit,
                         "flavors": ["经典冒险", "极速竞速", "太空探索"],
