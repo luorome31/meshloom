@@ -1,0 +1,32 @@
+CC0 1.0 Universal (Public Domain Dedication)
+===========================================
+
+All 3D models in this library are released under the Creative Commons CC0 1.0
+Universal Public Domain Dedication: https://creativecommons.org/publicdomain/zero/1.0/
+
+You are free to copy, modify, distribute and perform the work, even for
+commercial purposes, all without asking permission. No attribution is required,
+but we are delighted to credit the original creators:
+
+KayKit (Kay Lousberg) - https://kaylousberg.itch.io/
+  - KayKit Character Pack: Adventures 1.0
+  - KayKit Character Pack: Skeletons 1.0
+  - KayKit Dungeon Remastered 1.0
+  - KayKit Space Base Bits 1.0
+  - KayKit City Builder Bits 1.0
+  Licensed under CC0 1.0 Universal.
+
+Quaternius - https://quaternius.com/
+  - Animals Pack
+  - Mech Pack
+  - Spaceships Pack
+  - Simple Nature Pack
+  - Platformer Game Pack
+  Licensed under CC0 1.0 Universal.
+
+Source mirrors:
+  https://github.com/KayKit-Game-Assets
+  https://github.com/trebeljahr/quaternius-showcase
+
+All files were normalized into self-contained binary glTF (.glb) with embedded
+buffers and textures. Thumbnails were rendered for preview purposes only.
