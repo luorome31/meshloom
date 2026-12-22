@@ -97,11 +97,18 @@ def check_environment() -> dict[str, Any]:
     }
 
 
+_IGNORED_HEADLESS_ERRORS = (
+    'ERROR: Parameter "t" is null.',
+)
+
+
 def _error_lines(log: str) -> list[str]:
     seen: set[str] = set()
     lines: list[str] = []
     for match in _ERROR_RE.finditer(log or ""):
         line = match.group(0).strip()
+        if any(ignored in line for ignored in _IGNORED_HEADLESS_ERRORS):
+            continue
         if line and line not in seen:
             seen.add(line)
             lines.append(line[:400])

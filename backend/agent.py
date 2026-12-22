@@ -463,9 +463,9 @@ class AgentRunner:
 3. 只有用户上传了自定义参考图或明确要求生成自定义 3D 模型时，才调用 generate_3d_meshy；不要为了普通素材消耗 Meshy 点数。
 4. 当 auto_approve_plan 为 false 时：新项目开始定方向或即将消耗 Meshy 点数前，必须先调用 propose_plan 生成紧凑方案卡片并等待用户确认。
 5. 每次编辑 Godot 文件后，都必须调用 build_and_verify 提交版本并构建验证。若返回错误或截图看起来有问题，必须主动 read_project_file / patch_project_file / write_project_file 修复并再次构建，最多自动修复 3 轮；不要把明显错误的构建留给用户。
-6. 工程根目录 res:// 对应 work/ 目录。主场景 res://main.tscn 启动后应在控制台打印以 "HARNESS_READY" 开头的标记（保留模板里已有的打印语句）。
+6. 工程根目录 res:// 对应 work/ 目录。主场景 res://scenes/main.tscn 通过 Autoload `HarnessBridge` 自动在首帧打印以 "HARNESS_READY" 开头的标记，并可复用 `AssetKit`（scripts/asset_kit.gd）进行 GLB 归一化加载、骨骼动画播放、程序音效与环境灯光设置。
 7. 目标平台是 Godot 4.4.1 GL Compatibility 渲染器 + 单线程 Web 导出（导出预设名 "Web"），不要依赖外部网络资源、原生插件或 GDScript 之外的运行时。
-8. 修改文件用相对路径（如 main.gd、res://main.tscn），不要访问 .git 或 .godot。
+8. 修改文件用相对路径（如 scripts/main.gd、scenes/main.tscn），不要访问 .git 或 .godot。
 9. 最终回复简洁清晰，使用用户的语言（默认中文），说明改了什么以及如何试玩。
 
 # 当前设置
