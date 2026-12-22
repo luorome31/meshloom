@@ -1,0 +1,37 @@
+; Engine configuration file.
+; 消灭奶龙：全网保卫战 — Starter Kit (Godot 4.4.1 · Compatibility / WebGL2)
+; 可直接用 Godot 4.4.1 编辑器打开；主场景为 res://scenes/main.tscn。
+
+config_version=5
+
+[application]
+
+config/name="消灭奶龙：全网保卫战"
+config/description="3D 肉鸽割草射击 · 屏蔽词激光与满屏击飞"
+config/version="1.0.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.03, 0.04, 0.08, 1)
+config/quit_on_go_back=false
+
+[autoload]
+
+HarnessBridge="*res://scripts/harness_bridge.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+environment/defaults/default_clear_color=Color(0.03, 0.04, 0.08, 1)
