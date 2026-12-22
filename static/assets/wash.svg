@@ -1,0 +1,10 @@
+<svg viewBox="0 0 800 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="wash" x="-20%" y="-30%" width="140%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10" result="soft"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".027 .06" numOctaves="4" seed="19"/>
+      <feDisplacementMap in="soft" scale="92" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#wash)" fill="white" d="M25 263Q78 229 58 201L117 158L99 122L176 107L179 86L270 60L335 75L406 22L493 37L609 16L677 51L735 43L724 84L777 105L747 157L776 190L757 226L784 292L582 342L281 317Z"/>
+</svg>

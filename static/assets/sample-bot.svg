@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240">
+  <defs>
+    <radialGradient id="sky"><stop stop-color="#fff9d3"/><stop offset="1" stop-color="#accdc0"/></radialGradient>
+    <linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#fff2c5"/><stop offset="1" stop-color="#baba7c"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h320v240H0z"/>
+  <path d="M0 134q39-52 71-10 24-17 49 5l68 1q28-35 67-20 36-26 65 5v125H0Z" fill="#95ae74"/>
+  <path d="M0 175q82-44 165 1t155-27v91H0Z" fill="#b8c983"/>
+  <ellipse cx="158" cy="208" rx="101" ry="9" fill="#839655"/>
+  <g stroke="#414932" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5">
+    <path d="M126 165v38m67-38v38" stroke-width="22"/>
+    <path d="M102 207q2-21 34-16l9 16Zm72 0 8-16q31-5 35 16Z" fill="#708854"/>
+    <path d="m109 145-33 33m126-36 39 30" stroke-width="16"/>
+    <path d="M100 146q-10-15-22 0l-15 20 22 15Zm115-1q10-14 21-3l18 19-18 18Z" fill="url(#enamel)"/>
+    <rect x="102" y="110" width="113" height="72" rx="25" fill="#72936d"/>
+    <rect x="129" y="130" width="59" height="42" rx="7" fill="url(#enamel)"/>
+    <circle cx="158" cy="150" r="12" fill="#ebad45"/>
+    <path d="M159 75V35" stroke-width="6"/>
+    <path d="M160 45q-3-32 42-36-7 39-42 36Zm-1 2q-35 0-43-29 40-1 43 29Z" fill="#80a848"/>
+    <rect x="70" y="77" width="180" height="32" rx="9" fill="#e0ad5e"/>
+    <rect x="82" y="53" width="155" height="78" rx="26" fill="url(#enamel)"/>
+    <rect x="98" y="69" width="123" height="46" rx="19" fill="#304e43"/>
+    <path d="M128 85v14m62-14v14" stroke="#fff1a3" stroke-width="10"/>
+    <path d="M87 72q-6-16 14-19 7-19 26-4 22-6 26 10-9 8-27 6-4 13-18 7-15 8-21 0Z" fill="#90ad54"/>
+  </g>
+  <g fill="#ffeca1"><circle cx="29" cy="175" r="5"/><circle cx="282" cy="192" r="4"/><circle cx="59" cy="219" r="4"/><circle cx="256" cy="120" r="3"/></g>
+</svg>

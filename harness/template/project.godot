@@ -1,0 +1,30 @@
+; Engine configuration file.
+; 本地游戏生成工作台创建的 Godot 4.4.1 工程，可直接用 Godot 编辑器打开。
+
+config_version=5
+
+[application]
+
+config/name="__TITLE__"
+config/description="__DESCRIPTION__"
+config/version="__VERSION__"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.06, 0.08, 0.12, 1)
+config/quit_on_go_back=false
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.06, 0.08, 0.12, 1)

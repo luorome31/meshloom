@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 320 240">
+  <defs>
+    <radialGradient id="wash"><stop stop-color="#fff5cc"/><stop offset="1" stop-color="#d4dfac"/></radialGradient>
+    <linearGradient id="gold" x2="0.3" y2="1"><stop stop-color="#fff3ac"/><stop offset=".35" stop-color="#edb747"/><stop offset="1" stop-color="#c47728"/></linearGradient>
+    <path id="star" d="m0-13 3 10 9 3-9 3-3 10-3-10-9-3 9-3Z"/>
+    <path id="leaf" d="M0 0Q-15-4-10-25 5-15 0 0" fill="#8ea864"/>
+  </defs>
+  <path fill="url(#wash)" d="M0 0h320v240H0z"/>
+  <g stroke="#698358" stroke-width="1.3" fill="none">
+    <g transform="translate(26 193) rotate(32)"><path d="M0 0Q-15-39 1-87"/><use href="#leaf" y="-20" x="-5"/><use href="#leaf" y="-49" x="-6"/><use href="#leaf" y="-68" x="-4" transform="rotate(13 -4 -68)"/><use href="#leaf" y="-36" x="7" transform="scale(-1 1)"/></g>
+    <g transform="translate(230 214) rotate(65)"><path d="M0 0Q-15-39 1-87"/><use href="#leaf" y="-20" x="-5"/><use href="#leaf" y="-49" x="-6"/><use href="#leaf" y="-68" x="-4" transform="rotate(13 -4 -68)"/><use href="#leaf" y="-36" x="7" transform="scale(-1 1)"/></g>
+  </g>
+  <g transform="rotate(-33 160 120)" stroke="#72401e" stroke-linejoin="round" stroke-width="3.2">
+    <path d="M109 111h160q9 0 9 9v31h-17v-14h-13v20h-18v-27H109Z" fill="url(#gold)"/>
+    <path d="M146 116h123" stroke="#ffeda1" stroke-linecap="round"/>
+    <g fill="#dfa23a"><rect x="123" y="104" width="11" height="32" rx="4"/><rect x="139" y="107" width="7" height="26" rx="3"/></g>
+    <path d="M76 65q13 0 18 14 22-4 21 20 16 4 16 21t-16 21q1 24-21 20-6 14-18 14t-18-14q-21 4-21-20-16-5-16-21t16-21q-1-24 21-20 5-14 18-14Z" fill="url(#gold)"/>
+    <circle cx="76" cy="120" r="34" fill="#fbe9bb"/>
+    <path d="m76 87 9 23 24 10-24 10-9 23-10-23-23-10 23-10Z" fill="#efb13d"/>
+    <path d="m76 103 12 17-12 17-12-17Z" fill="#4a9b8e"/>
+    <path d="m76 108 6 11-10 1Z" fill="#bde5c0" stroke="none"/>
+    <path d="M32 114q6-11 10-10 1-16 13-16m11-9 6-5" stroke="#fff5b0" stroke-linecap="round" fill="none"/>
+  </g>
+  <g fill="#fff9c5" stroke="#b28331" stroke-width="1.8"><use href="#star" x="88" y="56"/><use href="#star" x="185" y="169"/><use href="#star" x="274" y="39"/></g>
+</svg>
