@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Loader2,
   MonitorPlay,
+  Pause,
   Play,
   RotateCcw,
   ScrollText,
@@ -96,7 +97,8 @@ export function StagePane({
   const canRollback = Boolean(project && isHistoricalSelection && selectedEntry?.commit);
 
   const hasBuildFailure = Boolean(build && (!build.ok || build.errors.length > 0) && !build.web_ready);
-  const buildingNow = running && !previewUrl;
+  const awaitingApproval = Boolean(project?.pending_approval);
+  const buildingNow = running && !previewUrl && !awaitingApproval;
 
   const orderedVersions = useMemo(() => [...versions].reverse(), [versions]);
 
@@ -104,17 +106,34 @@ export function StagePane({
     <div className="flex h-full min-h-0 flex-col">
       {/* Compact top bar */}
       <div className="no-scrollbar flex h-10 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-hairline bg-panel/60 px-2.5">
-        <DropdownMenu.Root>
+        <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger asChild>
             <button
               type="button"
               disabled={!project || versions.length === 0}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[11.5px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink disabled:opacity-40"
+              title={
+                isHistoricalSelection
+                  ? `已选回退目标 ${selectedEntry?.label ?? ''} · 当前预览仍为 ${currentEntry?.label ?? 'v0'}`
+                  : '切换查看 Git 版本历史'
+              }
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border bg-card px-2 text-[11.5px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink disabled:opacity-40',
+                isHistoricalSelection
+                  ? 'border-warn/45 bg-warn/8 text-warn'
+                  : 'border-hairline',
+              )}
             >
-              <GitBranch size={12} className="text-ink-3" />
-              <span className="font-mono font-medium text-ink">{selectedEntry?.label ?? 'v0'}</span>
+              <GitBranch size={12} className={isHistoricalSelection ? 'text-warn' : 'text-ink-3'} />
+              <span className={cn('font-mono font-medium', isHistoricalSelection ? 'text-warn' : 'text-ink')}>
+                {selectedEntry?.label ?? 'v0'}
+              </span>
               {selectedEntry?.short ? (
                 <span className="font-mono text-[10.5px] text-ink-3">{selectedEntry.short}</span>
+              ) : null}
+              {isHistoricalSelection ? (
+                <span className="rounded-full border border-warn/30 bg-warn/10 px-1.5 py-px text-[9.5px] font-medium text-warn">
+                  回退目标
+                </span>
               ) : null}
               <ChevronDown size={11} className="text-ink-3" />
             </button>
@@ -124,26 +143,51 @@ export function StagePane({
               align="start"
               sideOffset={6}
               collisionPadding={8}
-              className={cn(menuContent, 'max-h-[320px] w-[290px] overflow-y-auto')}
+              className={cn(menuContent, 'max-h-[340px] w-[300px] overflow-y-auto')}
             >
               <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-3">
                 Git 版本历史
+              </div>
+              <div className="mb-1 flex items-center gap-1.5 rounded-lg border border-hairline bg-canvas/50 px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-3">
+                <Play size={10.5} className="shrink-0 text-ok" fill="currentColor" />
+                <span className="min-w-0">
+                  预览运行中：
+                  <span className="font-mono font-medium text-ink">{currentEntry?.label ?? 'v0'}</span>
+                  {isHistoricalSelection ? (
+                    <>
+                      {' '}
+                      · 已选回退目标{' '}
+                      <span className="font-mono font-medium text-warn">{selectedEntry?.label}</span>，点击「回退」后才会切换
+                    </>
+                  ) : (
+                    ' · 选择历史版本可设为回退目标'
+                  )}
+                </span>
               </div>
               {orderedVersions.length === 0 ? (
                 <div className="px-2.5 py-3 text-[11.5px] text-ink-3">暂无版本记录</div>
               ) : (
                 orderedVersions.map((entry) => {
                   const active = selectedEntry?.commit === entry.commit;
+                  const isPreview = entry.isCurrent;
                   return (
                     <DropdownMenu.Item
                       key={entry.commit || entry.label}
-                      className={cn(menuItem, 'items-start gap-2 py-1.5')}
+                      className={cn(
+                        menuItem,
+                        'items-start gap-2 py-1.5',
+                        active && !isPreview && 'bg-warn/8 data-[highlighted]:bg-warn/12',
+                      )}
                       onSelect={() => setSelectedCommit(entry.commit)}
                     >
                       <span
                         className={cn(
                           'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
-                          active ? 'border-accent bg-accent text-white' : 'border-hairline-strong text-transparent',
+                          active
+                            ? isPreview
+                              ? 'border-accent bg-accent text-white'
+                              : 'border-warn bg-warn text-white'
+                            : 'border-hairline-strong text-transparent',
                         )}
                       >
                         <Check size={10} strokeWidth={3} />
@@ -152,12 +196,17 @@ export function StagePane({
                         <span className="flex items-center gap-1.5">
                           <span className="font-mono text-[11.5px] font-medium text-ink">{entry.label}</span>
                           <span className="font-mono text-[10px] text-ink-3">{entry.short}</span>
-                          {entry.isCurrent ? (
-                            <span className="ml-auto rounded-full border border-ok/25 bg-ok/10 px-1.5 py-px text-[9.5px] font-medium text-ok">
-                              当前
+                          {isPreview ? (
+                            <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-ok/25 bg-ok/10 px-1.5 py-px text-[9.5px] font-medium text-ok">
+                              <span className="h-1 w-1 rounded-full bg-ok" />
+                              当前运行
+                            </span>
+                          ) : active ? (
+                            <span className="ml-auto shrink-0 rounded-full border border-warn/30 bg-warn/10 px-1.5 py-px text-[9.5px] font-medium text-warn">
+                              回退目标
                             </span>
                           ) : (
-                            <span className="ml-auto text-[10px] text-ink-3">
+                            <span className="ml-auto shrink-0 text-[10px] text-ink-3">
                               {formatRelativeTime(entry.timestamp)}
                             </span>
                           )}
@@ -194,12 +243,39 @@ export function StagePane({
         </Tip>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
+          {previewUrl ? (
+            <div
+              title="当前 WebGL 预览状态"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[10.5px] text-ink-2"
+            >
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  build?.ok === false ? 'bg-danger' : 'bg-ok',
+                )}
+              />
+              <span className="font-mono font-medium text-ink">{currentEntry?.label ?? 'v0'}</span>
+              <span className="text-ink-3">{build?.ok === false ? '构建存在问题' : 'WebGL 预览运行中'}</span>
+            </div>
+          ) : null}
+          {screenshot ? (
+            <Tip label="查看 Visual QA 视觉自检快照" side="bottom">
+              <button
+                type="button"
+                onClick={() => onPreviewImage(screenshot, 'Visual QA 视觉自检截图')}
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2 text-[11px] text-ink-2 transition-colors hover:border-hairline-strong hover:text-ink"
+              >
+                <ImageIcon size={12} />
+                视觉快照
+              </button>
+            </Tip>
+          ) : null}
           <Tip label="重载 WebGL 预览" side="bottom">
             <button
               type="button"
               disabled={!project}
               onClick={onReloadPreview}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[11.5px] text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11.5px] text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35"
             >
               <RotateCcw size={12.5} />
               重载预览
@@ -209,7 +285,7 @@ export function StagePane({
             type="button"
             disabled={!project || nativePlaying}
             onClick={onNativePlay}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-2.5 text-[11.5px] font-medium text-accent-ink transition-colors hover:bg-accent/25 disabled:opacity-40"
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-accent/30 bg-accent/15 px-2.5 text-[11.5px] font-medium text-accent-ink transition-colors hover:bg-accent/25 disabled:opacity-40"
           >
             {nativePlaying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
             原生 Godot 极速试玩
@@ -223,11 +299,11 @@ export function StagePane({
           <div className="relative flex h-full flex-col items-center justify-center overflow-hidden px-8 text-center">
             <div className="studio-grid pointer-events-none absolute inset-0 opacity-40 mask-fade-edges" />
             <div className="relative flex flex-col items-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline bg-card text-ink-2 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
                 <MonitorPlay size={20} />
               </span>
-              <div className="mt-4 text-[14px] font-medium text-ink">3D 舞台</div>
-              <p className="mt-1.5 max-w-[300px] text-[12px] leading-relaxed text-ink-3">
+              <div className="mt-4 text-[14px] font-medium text-zinc-100">3D 舞台</div>
+              <p className="mt-1.5 max-w-[300px] text-[12px] leading-relaxed text-zinc-400">
                 选择或新建一个项目后，这里会实时呈现可玩的 Godot WebGL 舞台，并在每次构建后自动刷新。
               </p>
             </div>
@@ -237,7 +313,7 @@ export function StagePane({
             {iframeLoading ? (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#08090c]">
                 <Loader2 size={20} className="animate-spin text-accent-soft" />
-                <span className="text-[12px] text-ink-2">正在加载 WebGL 预览…</span>
+                <span className="text-[12px] text-zinc-300">正在加载 WebGL 预览…</span>
               </div>
             ) : null}
             <iframe
@@ -246,49 +322,32 @@ export function StagePane({
               title="Godot WebGL 3D 舞台"
               className="h-full w-full border-0 bg-black"
               allow="fullscreen; autoplay; gamepad; clipboard-write"
-              allowFullScreen
               onLoad={() => setIframeLoading(false)}
             />
-
-            {/* Floating status chips */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/55 to-transparent p-3">
-              <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/55 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur-md">
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    build?.ok === false ? 'bg-danger' : 'bg-ok',
-                  )}
-                />
-                <span className="font-mono">{currentEntry?.label ?? 'v0'}</span>
-                <span className="text-white/55">
-                  {build?.ok === false ? '构建存在问题' : 'WebGL 预览运行中'}
-                </span>
-              </div>
-              {screenshot ? (
-                <button
-                  type="button"
-                  onClick={() => onPreviewImage(screenshot, 'Visual QA 视觉自检截图')}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/55 px-2.5 py-1 text-[10.5px] text-white/85 backdrop-blur-md transition-colors hover:bg-black/70 hover:text-white"
-                >
-                  <ImageIcon size={11.5} />
-                  视觉快照
-                </button>
-              ) : null}
-            </div>
           </>
         ) : (
           <div className="relative flex h-full items-center justify-center overflow-y-auto px-6 py-8">
             <div className="studio-grid pointer-events-none absolute inset-0 opacity-35 mask-fade-edges" />
             <div className="relative flex w-full max-w-[420px] flex-col items-center text-center">
-              {buildingNow ? (
+              {awaitingApproval ? (
+                <>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-warn/25 bg-warn/10 text-warn">
+                    <Pause size={20} />
+                  </span>
+                  <div className="mt-4 text-[14px] font-medium text-zinc-100">等待确认方向</div>
+                  <p className="mt-1.5 max-w-[340px] text-[12px] leading-relaxed text-zinc-400">
+                    请在左侧方案卡片中选择风格并点击「开始搭建」，或点击「继续调整」告诉 Agent 你的想法。确认后会立即开始构建 WebGL 预览。
+                  </p>
+                </>
+              ) : buildingNow ? (
                 <>
                   <div className="relative flex h-14 w-14 items-center justify-center">
                     <span className="absolute inset-0 rounded-full border border-accent/20" />
                     <span className="absolute inset-0 animate-spin rounded-full border border-transparent border-t-accent-soft" />
                     <MonitorPlay size={20} className="text-accent-soft" />
                   </div>
-                  <div className="mt-4 text-[14px] font-medium text-ink">正在构建 WebGL 预览…</div>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-ink-3">
+                  <div className="mt-4 text-[14px] font-medium text-zinc-100">正在构建 WebGL 预览…</div>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-400">
                     {stage || 'Godot 正在导入资源、导出并执行视觉自检，完成后舞台会自动刷新。'}
                   </p>
                 </>
@@ -297,15 +356,15 @@ export function StagePane({
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger">
                     <AlertTriangle size={20} />
                   </span>
-                  <div className="mt-4 text-[14px] font-medium text-ink">最近一次构建未通过</div>
-                  <p className="mt-1.5 line-clamp-3 max-w-[360px] break-words text-[12px] leading-relaxed text-ink-3">
+                  <div className="mt-4 text-[14px] font-medium text-zinc-100">最近一次构建未通过</div>
+                  <p className="mt-1.5 line-clamp-3 max-w-[360px] break-words text-[12px] leading-relaxed text-zinc-400">
                     {build.errors[0] || 'Godot 导出或视觉自检出现错误，请查看构建日志了解详情。'}
                   </p>
                   <div className="mt-4 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={onGoToLogs}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-3 text-[12px] font-medium text-ink transition-colors hover:bg-card-2"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-[12px] font-medium text-zinc-100 transition-colors hover:bg-white/10"
                     >
                       <ScrollText size={13} />
                       查看构建日志
@@ -313,7 +372,7 @@ export function StagePane({
                     <button
                       type="button"
                       onClick={onOpenGodot}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] text-zinc-300 transition-colors hover:bg-white/10 hover:text-zinc-100"
                     >
                       在 Godot 中检查
                     </button>
@@ -321,18 +380,18 @@ export function StagePane({
                 </>
               ) : (
                 <>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline bg-card text-ink-2 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)]">
                     <MonitorPlay size={20} />
                   </span>
-                  <div className="mt-4 text-[14px] font-medium text-ink">等待首次构建</div>
-                  <p className="mt-1.5 max-w-[330px] text-[12px] leading-relaxed text-ink-3">
+                  <div className="mt-4 text-[14px] font-medium text-zinc-100">等待首次构建</div>
+                  <p className="mt-1.5 max-w-[330px] text-[12px] leading-relaxed text-zinc-400">
                     在左侧对话中描述你的想法，Agent 完成搭建与 Godot 构建后，可玩的 3D 舞台会自动出现在这里。
                   </p>
                 </>
               )}
 
               {screenshot ? (
-                <div className="mt-6 w-full overflow-hidden rounded-xl border border-hairline bg-card text-left shadow-[0_18px_44px_-26px_rgba(0,0,0,0.9)]">
+                <div className="mt-6 w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] text-left shadow-[0_18px_44px_-26px_rgba(0,0,0,0.9)]">
                   <button
                     type="button"
                     onClick={() => onPreviewImage(screenshot, 'Visual QA 视觉自检截图')}
@@ -344,9 +403,9 @@ export function StagePane({
                       className="max-h-[220px] w-full object-cover object-top transition-opacity hover:opacity-92"
                     />
                   </button>
-                  <div className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-2">
-                    <span className="flex items-center gap-1.5 text-[11px] text-ink-2">
-                      <ImageIcon size={12} className="text-ink-3" />
+                  <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 py-2">
+                    <span className="flex items-center gap-1.5 text-[11px] text-zinc-300">
+                      <ImageIcon size={12} className="text-zinc-400" />
                       最近一次视觉自检快照
                     </span>
                     <button

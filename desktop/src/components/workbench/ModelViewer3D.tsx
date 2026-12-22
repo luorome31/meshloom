@@ -13,6 +13,7 @@ export interface ModelInfo {
 
 interface ModelViewer3DProps {
   url: string;
+  source?: string;
   activeAnimation?: string | null;
   autoRotate?: boolean;
   className?: string;
@@ -37,6 +38,7 @@ function disposeObject(root: THREE.Object3D): void {
 
 export function ModelViewer3D({
   url,
+  source,
   activeAnimation = null,
   autoRotate = true,
   className,
@@ -87,7 +89,7 @@ export function ModelViewer3D({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -193,6 +195,8 @@ export function ModelViewer3D({
           return;
         }
         const root = gltf.scene;
+        // VRM-origin characters face -Z by convention; rotate to face the camera (+Z).
+        if (source === 'vrm-community') root.rotation.y += Math.PI;
         root.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
           if (mesh.isMesh) {
@@ -279,12 +283,14 @@ export function ModelViewer3D({
       },
     );
 
-    const clock = new THREE.Clock();
+    let lastTime = performance.now();
     let raf = 0;
     const tick = () => {
       if (disposed) return;
       raf = requestAnimationFrame(tick);
-      const delta = Math.min(clock.getDelta(), 0.1);
+      const now = performance.now();
+      const delta = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
       if (mixer) mixer.update(delta);
       controls.update();
       renderer.render(scene, camera);
@@ -320,7 +326,7 @@ export function ModelViewer3D({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [url, retryKey]);
+  }, [url, source, retryKey]);
 
   return (
     <div className={cn('relative h-full w-full overflow-hidden', className)}>

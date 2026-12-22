@@ -230,8 +230,8 @@ export function SettingsModal({
   }, []);
 
   useEffect(() => {
-    if (open && tab === 'env') void runCheck();
-  }, [open, tab, runCheck]);
+    if (open) void runCheck();
+  }, [open, runCheck]);
 
   const activePreset = PRESETS.find(
     (preset) =>
@@ -248,7 +248,7 @@ export function SettingsModal({
     const rawLimit = meshyLimit.trim();
     const limitNumber = Number(rawLimit);
     const patch: SettingsPatch = {
-      llm_protocol: !protocolTouched && serverProtocolRaw === 'mock' ? 'mock' : protocol,
+      llm_protocol: !protocolTouched && (llmIsMock || serverProtocolRaw === 'mock') ? 'mock' : protocol,
       llm_base_url: baseUrl.trim(),
       llm_model: model.trim(),
       auto_approve_plan: autoApprove,
@@ -291,6 +291,19 @@ export function SettingsModal({
   };
 
   const activeTabMeta = TABS.find((item) => item.id === tab) ?? TABS[0];
+  const llmMode = (
+    check?.llm_mode ||
+    serverSettings?.llm_mode ||
+    (serverProtocolRaw === 'mock' ? 'mock' : serverSettings?.llm_protocol) ||
+    protocol
+  ).toLowerCase();
+  const meshyMode = (check?.meshy_mode || serverSettings?.meshy_mode || '').toLowerCase();
+  const llmIsMock = llmMode === 'mock';
+  const meshyIsMock = meshyMode === 'mock';
+  const settingsPath =
+    serverSettings?.settings_path ||
+    check?.settings_path ||
+    '~/.local/share/zaojingtai-studio/settings.json';
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -390,7 +403,40 @@ export function SettingsModal({
                     ) : null}
 
                     {/* ── Model tab ── */}
-                    <Tabs.Content value="model" className="space-y-5 outline-none">
+                    <Tabs.Content value="model" className="space-y-4 outline-none">
+                      {/* Quick toggle surfaced at the top so it never hides below the fold */}
+                      <div className="flex items-center justify-between gap-4 rounded-xl border border-accent/20 bg-accent/[0.045] px-3 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent-soft">
+                            <ShieldCheck size={14} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-[12.5px] font-medium text-ink">自动确认方案</div>
+                            <div className="mt-0.5 text-[10.5px] leading-relaxed text-ink-3">
+                              跳过方向确认卡片，Agent 直接开始搭建；Meshy 积分仍受上限保护。
+                            </div>
+                          </div>
+                        </div>
+                        <Switch.Root
+                          checked={autoApprove}
+                          onCheckedChange={setAutoApprove}
+                          aria-label="自动确认方案"
+                          className={switchRoot}
+                        >
+                          <Switch.Thumb className={switchThumb} />
+                        </Switch.Root>
+                      </div>
+
+                      {llmIsMock ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-3 py-2 text-[11px] leading-relaxed text-accent-ink">
+                          <CheckCircle2 size={13} className="shrink-0" />
+                          <span>
+                            当前为 <span className="font-medium">模拟模式 (Mock)</span>：无需真实 API Key，Agent
+                            使用本地模拟回复完成全流程。
+                          </span>
+                        </div>
+                      ) : null}
+
                       <div>
                         <div className="mb-1.5 text-[12px] font-medium text-ink-2">快速预设</div>
                         <div className="grid grid-cols-3 gap-2">
@@ -487,13 +533,22 @@ export function SettingsModal({
                         />
                       </Field>
 
-                      <Field label="API Key" hint={serverSettings?.has_llm_key ? '已配置' : '尚未配置'}>
+                      <Field
+                        label="API Key"
+                        hint={llmIsMock ? '模拟模式无需密钥' : serverSettings?.has_llm_key ? '已配置' : '尚未配置'}
+                      >
                         <InputWithIcon
                           icon={KeyRound}
                           type={showLlmKey ? 'text' : 'password'}
                           value={llmKey}
                           onChange={(event) => setLlmKey(event.target.value)}
-                          placeholder={serverSettings?.has_llm_key ? '已配置 · 留空保持不变' : 'sk-…'}
+                          placeholder={
+                            llmIsMock
+                              ? '模拟模式 (Mock) · 无需填写'
+                              : serverSettings?.has_llm_key
+                                ? '已配置 · 留空保持不变'
+                                : 'sk-…'
+                          }
                           autoComplete="off"
                           spellCheck={false}
                           trailing={
@@ -513,26 +568,9 @@ export function SettingsModal({
                         <Lock size={12} className="mt-0.5 shrink-0" />
                         <span>
                           密钥仅保存在本机{' '}
-                          <code className="font-mono text-ink-2">~/.local/share/zaojingtai-studio/settings.json</code>
+                          <code className="break-all font-mono text-ink-2">{settingsPath}</code>
                           （0600 权限），接口不会回显已保存的密钥。
                         </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4 rounded-xl border border-hairline bg-canvas/40 p-3">
-                        <div className="min-w-0">
-                          <div className="text-[12.5px] font-medium text-ink">自动确认方案</div>
-                          <div className="mt-0.5 text-[11px] leading-relaxed text-ink-3">
-                            跳过对话中的方向确认卡片，Agent 直接开始搭建；Meshy 积分仍受上限保护。
-                          </div>
-                        </div>
-                        <Switch.Root
-                          checked={autoApprove}
-                          onCheckedChange={setAutoApprove}
-                          aria-label="自动确认方案"
-                          className={switchRoot}
-                        >
-                          <Switch.Thumb className={switchThumb} />
-                        </Switch.Root>
                       </div>
                     </Tabs.Content>
 
@@ -551,22 +589,47 @@ export function SettingsModal({
                         <span
                           className={cn(
                             'shrink-0 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
-                            serverSettings?.has_meshy_key
-                              ? 'border-ok/25 bg-ok/10 text-ok'
-                              : 'border-warn/25 bg-warn/10 text-warn',
+                            meshyIsMock
+                              ? 'border-accent/30 bg-accent/12 text-accent-ink'
+                              : serverSettings?.has_meshy_key
+                                ? 'border-ok/25 bg-ok/10 text-ok'
+                                : 'border-warn/25 bg-warn/10 text-warn',
                           )}
                         >
-                          {serverSettings?.has_meshy_key ? '已配置密钥' : '未配置密钥'}
+                          {meshyIsMock
+                            ? '模拟模式 (Mock)'
+                            : serverSettings?.has_meshy_key
+                              ? '已配置密钥'
+                              : '未配置密钥'}
                         </span>
                       </div>
 
-                      <Field label="Meshy API Key" hint={serverSettings?.has_meshy_key ? '已配置' : '尚未配置'}>
+                      {meshyIsMock ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-3 py-2 text-[11px] leading-relaxed text-accent-ink">
+                          <CheckCircle2 size={13} className="shrink-0" />
+                          <span>
+                            当前为 <span className="font-medium">模拟模式 (Mock)</span>：本地模拟 3D
+                            生成结果，不消耗真实 Meshy credits。
+                          </span>
+                        </div>
+                      ) : null}
+
+                      <Field
+                        label="Meshy API Key"
+                        hint={meshyIsMock ? '模拟模式无需密钥' : serverSettings?.has_meshy_key ? '已配置' : '尚未配置'}
+                      >
                         <InputWithIcon
                           icon={KeyRound}
                           type={showMeshyKey ? 'text' : 'password'}
                           value={meshyKey}
                           onChange={(event) => setMeshyKey(event.target.value)}
-                          placeholder={serverSettings?.has_meshy_key ? '已配置 · 留空保持不变' : 'msy_…'}
+                          placeholder={
+                            meshyIsMock
+                              ? '模拟模式 (Mock) · 无需填写'
+                              : serverSettings?.has_meshy_key
+                                ? '已配置 · 留空保持不变'
+                                : 'msy_…'
+                          }
                           autoComplete="off"
                           spellCheck={false}
                           trailing={
@@ -699,15 +762,26 @@ export function SettingsModal({
                               },
                               {
                                 label: 'LLM 模型',
-                                value: check.llm_configured
-                                  ? `已配置${serverSettings?.llm_model ? ` · ${serverSettings.llm_model}` : ''}`
-                                  : '未配置 API Key，请在「模型配置」中填写',
-                                state: check.llm_configured ? 'ok' : 'warn',
+                                value: llmIsMock
+                                  ? '模拟模式 (Mock) · 无需 API Key'
+                                  : check.llm_configured
+                                    ? `已配置${serverSettings?.llm_model ? ` · ${serverSettings.llm_model}` : ''}`
+                                    : '未配置 API Key，请在「模型配置」中填写',
+                                state: llmIsMock || check.llm_configured ? 'ok' : 'warn',
                               },
                               {
                                 label: 'Meshy 3D',
-                                value: check.meshy_configured ? '已配置 API Key' : '未配置（不影响使用内置 CC0 素材）',
-                                state: check.meshy_configured ? 'ok' : 'warn',
+                                value: meshyIsMock
+                                  ? '模拟模式 (Mock) · 本地模拟生成'
+                                  : check.meshy_configured
+                                    ? '已配置 API Key'
+                                    : '未配置（不影响使用内置 CC0 素材）',
+                                state: meshyIsMock || check.meshy_configured ? 'ok' : 'warn',
+                              },
+                              {
+                                label: '配置文件',
+                                value: check.settings_path || settingsPath,
+                                state: 'ok',
                               },
                             ];
                             return (

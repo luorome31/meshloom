@@ -192,6 +192,15 @@ export function ChatThread({
     el.scrollTop = el.scrollHeight;
   }, [messages.length, optimistic.length, live, showPendingCard]);
 
+  // When an approval card arrives (including after reload), bring it into view.
+  const hasPendingApproval = Boolean(pendingCard);
+  useEffect(() => {
+    if (!hasPendingApproval) return;
+    stickRef.current = true;
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [hasPendingApproval]);
+
   const stoppedStatus =
     live.doneStatus && !live.running && live.doneMessage && !/await|approval|pending|paused/i.test(live.doneStatus)
       ? live.doneStatus

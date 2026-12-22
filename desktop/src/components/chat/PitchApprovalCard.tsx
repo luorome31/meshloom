@@ -97,6 +97,23 @@ export function PitchApprovalCard({
     }
   };
 
+  // Keep the expanded feedback editor + submit button fully visible inside the chat scroll container.
+  useEffect(() => {
+    if (mode !== 'feedback') return;
+    const card = cardRef.current;
+    if (!card) return;
+    const raf = window.requestAnimationFrame(() => {
+      card.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    });
+    const timer = window.setTimeout(() => {
+      card.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    }, 80);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [mode]);
+
   // Keyboard polish: Cmd/Ctrl+Enter confirms (or sends feedback), Esc exits feedback mode.
   useEffect(() => {
     if (resolved || !card.requires_approval) return;
@@ -355,6 +372,9 @@ export function PitchApprovalCard({
                 onClick={() => {
                   setMode('feedback');
                   setError(null);
+                  window.requestAnimationFrame(() => {
+                    cardRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+                  });
                 }}
                 className={cn(btnBase, btnSecondary, btnSize.sm)}
               >

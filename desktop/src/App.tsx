@@ -12,6 +12,8 @@ import {
   FolderClosed,
   Loader2,
   RefreshCw,
+  Sparkles,
+  Square,
 } from 'lucide-react';
 import type {
   AssetItem,
@@ -86,6 +88,22 @@ const STAGE_FALLBACK_LABELS: Record<string, string> = {
   idle: '空闲',
 };
 
+const ACTIVE_PROJECT_KEY = 'zaojingtai.activeProjectId';
+const SIDEBAR_WIDTH = 240;
+const WORKBENCH_MIN_WIDTH = 380;
+const WORKBENCH_SEPARATOR = 5;
+const CENTER_MIN_WIDTH = 400;
+
+function clampWorkbenchWidth(width: number, viewport: number, sidebarVisible: boolean): number {
+  const sidebar = sidebarVisible ? SIDEBAR_WIDTH : 0;
+  const available = viewport - sidebar - WORKBENCH_SEPARATOR - CENTER_MIN_WIDTH;
+  const max = Math.max(
+    WORKBENCH_MIN_WIDTH,
+    Math.min(Math.round(viewport * 0.72), available),
+  );
+  return Math.round(clamp(width, WORKBENCH_MIN_WIDTH, max));
+}
+
 function stageText(ev: { stage?: string; label?: string; message?: string }): string | null {
   const stage = ev.stage ?? '';
   if (stage && STAGE_FALLBACK_LABELS[stage]) return STAGE_FALLBACK_LABELS[stage];
@@ -110,14 +128,25 @@ export function App() {
   const [project, setProject] = useState<ProjectState | null>(null);
   const [projectLoading, setProjectLoading] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readStorage<ThemeMode>('studio.theme', 'dark'));
+  const [viewportWidth, setViewportWidth] = useState<number>(() => window.innerWidth);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => readStorage('studio.sidebarOpen', true));
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(() => readStorage('studio.workbenchOpen', true));
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>(() =>
     readStorage<WorkbenchView>('studio.workbenchView', 'stage'),
   );
-  const [workbenchWidth, setWorkbenchWidth] = useState<number>(() =>
-    clamp(readStorage('studio.workbenchWidth', 620), 380, Math.max(420, Math.round(window.innerWidth * 0.72))),
-  );
+  const [workbenchWidth, setWorkbenchWidth] = useState<number>(() => {
+    const initialView = readStorage<WorkbenchView>('studio.workbenchView', 'stage');
+    const initialOpen = readStorage('studio.workbenchOpen', true);
+    const initialSidebar = readStorage('studio.sidebarOpen', true);
+    const initialViewport = window.innerWidth;
+    const initialShowWorkbench = initialOpen && initialView === 'assets';
+    const initialSidebarVisible = initialSidebar && !(initialViewport < 1220 && initialShowWorkbench);
+    return clampWorkbenchWidth(
+      readStorage('studio.workbenchWidth', 620),
+      initialViewport,
+      initialSidebarVisible,
+    );
+  });
   const [resizing, setResizing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -126,6 +155,7 @@ export function App() {
   const [attachedAssets, setAttachedAssets] = useState<AssetItem[]>([]);
   const [refImage, setRefImage] = useState<ReferenceImage | null>(null);
   const [selectedStarterId, setSelectedStarterId] = useState<string | null>(null);
+  const [launchingStarterId, setLaunchingStarterId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [stopping, setStopping] = useState(false);
 
@@ -168,6 +198,20 @@ export function App() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  /* ── Derived layout ───────────────────────────────────────────────────── */
+  const showWorkbench = workbenchOpen && (activeId !== null || workbenchView === 'assets');
+  const compactViewport = viewportWidth < 1220;
+  const sidebarVisible = sidebarOpen && !(compactViewport && showWorkbench);
+  const displayWorkbenchWidth = clampWorkbenchWidth(workbenchWidth, viewportWidth, sidebarVisible);
+
+  useEffect(() => {
+    if (compactViewport && showWorkbench && sidebarOpen) setSidebarOpen(false);
+  }, [compactViewport, showWorkbench, sidebarOpen]);
+
+  useEffect(() => {
+    setWorkbenchWidth((width) => clampWorkbenchWidth(width, viewportWidth, sidebarVisible));
+  }, [viewportWidth, sidebarVisible]);
+
   /* ── Theme & layout persistence ───────────────────────────────────────── */
   useEffect(() => {
     const root = document.documentElement;
@@ -191,9 +235,7 @@ export function App() {
   }, [workbenchWidth]);
 
   useEffect(() => {
-    const onResize = () => {
-      setWorkbenchWidth((width) => clamp(width, 380, Math.max(420, Math.round(window.innerWidth * 0.72))));
-    };
+    const onResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -551,12 +593,38 @@ export function App() {
   }, [activeId, shouldStream, handleEvent]);
 
   /* ── Selection ────────────────────────────────────────────────────────── */
+  const openCreatedProject = useCallback(
+    (created: ProjectState, opts?: { stage?: boolean }) => {
+      activeIdRef.current = created.id;
+      setActiveId(created.id);
+      writeStorage(ACTIVE_PROJECT_KEY, created.id);
+      setProject(created);
+      setProjectLoading(false);
+      mergeProjectSummary(created);
+      setDraft('');
+      setAttachedAssets([]);
+      setRefImage(null);
+      setSelectedStarterId(null);
+      setOptimistic([]);
+      setTraceOverrides({});
+      setStopping(false);
+      setPreviewNonce(Date.now());
+      setRefreshKey((key) => key + 1);
+      setWorkbenchOpen(true);
+      if (opts?.stage) setWorkbenchView('stage');
+    },
+    [mergeProjectSummary],
+  );
+
   const selectProject = useCallback(
     async (id: string) => {
       if (activeIdRef.current === id) return;
+      const wasHome = activeIdRef.current === null;
       activeIdRef.current = id;
       setActiveId(id);
-      writeStorage('studio.activeId', id);
+      writeStorage(ACTIVE_PROJECT_KEY, id);
+      setWorkbenchOpen(true);
+      if (wasHome) setWorkbenchView('stage');
       setProject(null);
       setProjectLoading(true);
       setLive(EMPTY_LIVE_TURN);
@@ -600,7 +668,7 @@ export function App() {
   const goNewProject = useCallback(() => {
     activeIdRef.current = null;
     setActiveId(null);
-    writeStorage('studio.activeId', null);
+    writeStorage(ACTIVE_PROJECT_KEY, null);
     setProject(null);
     setProjectLoading(false);
     setLive(EMPTY_LIVE_TURN);
@@ -619,15 +687,14 @@ export function App() {
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current || backendOnline !== true || projectsLoading) return;
-    if (projects.length === 0) {
-      restoredRef.current = true;
-      return;
-    }
     restoredRef.current = true;
     if (activeIdRef.current) return;
-    const stored = readStorage<string | null>('studio.activeId', null);
+    if (projects.length === 0) return;
+    const stored = readStorage<string | null>(ACTIVE_PROJECT_KEY, null);
     if (stored && projects.some((item) => item.id === stored)) {
       void selectProject(stored);
+    } else if (stored) {
+      writeStorage(ACTIVE_PROJECT_KEY, null);
     }
   }, [backendOnline, projects, projectsLoading, selectProject]);
 
@@ -645,13 +712,16 @@ export function App() {
     if (!pid) {
       const starter = starterId ? starters.find((item) => item.id === starterId) ?? null : null;
       if (!hasContent && !starter) return;
-      const prompt =
-        text ||
-        (starter
-          ? `基于「${starter.title}」模板，帮我搭建一个可玩的 3D 场景。`
-          : '参考这张图片，帮我搭建一个可玩的 3D 场景。');
+      const directStarter = Boolean(starter && !hasContent);
+      const prompt = directStarter
+        ? ''
+        : text ||
+          (starter
+            ? `基于「${starter.title}」模板，帮我搭建一个可玩的 3D 场景。`
+            : '参考这张图片，帮我搭建一个可玩的 3D 场景。');
       const titleSource = text ? text.split('\n')[0] : starter ? starter.title : '图像灵感';
-      const payload: CreateProjectPayload = { title: truncate(titleSource, 26), prompt };
+      const payload: CreateProjectPayload = { title: truncate(titleSource, 26) };
+      if (prompt) payload.prompt = prompt;
       if (starter) payload.starter_id = starter.id;
       if (assetIds.length > 0) payload.asset_ids = assetIds;
       if (image) payload.reference_image_b64 = stripDataUrl(image.dataUrl);
@@ -660,36 +730,26 @@ export function App() {
       try {
         const created = await api.createProject(payload);
         const newId = created.id;
-        activeIdRef.current = newId;
-        setActiveId(newId);
-        writeStorage('studio.activeId', newId);
-        setProject(created);
-        setProjectLoading(false);
-        mergeProjectSummary(created);
-        setDraft('');
-        setAttachedAssets([]);
-        setRefImage(null);
-        setSelectedStarterId(null);
-        setOptimistic([]);
-        setTraceOverrides({});
-        setStopping(false);
-        setPreviewNonce(Date.now());
-        setRefreshKey((key) => key + 1);
-        setLive({
-          ...EMPTY_LIVE_TURN,
-          running: true,
-          stage: '正在唤醒 Agent…',
-          startedAt: Date.now(),
-        });
+        openCreatedProject(created, { stage: true });
         void loadProjectsRef.current();
-        try {
-          // The reference image is already stored as the project's reference_image by
-          // POST /api/projects, so we omit image_b64 here to avoid duplicating the prompt message.
-          await api.chat(newId, { message: prompt, asset_ids: assetIds });
-          setStreamArmed(true);
-        } catch (err) {
+        if (directStarter) {
           setLive(EMPTY_LIVE_TURN);
-          toast(`启动 Agent 失败：${errorMessage(err)}`, 'error');
+        } else {
+          setLive({
+            ...EMPTY_LIVE_TURN,
+            running: true,
+            stage: '正在唤醒 Agent…',
+            startedAt: Date.now(),
+          });
+          try {
+            // The reference image is already stored as the project's reference_image by
+            // POST /api/projects, so we omit image_b64 here to avoid duplicating the prompt message.
+            await api.chat(newId, { message: prompt, asset_ids: assetIds });
+            setStreamArmed(true);
+          } catch (err) {
+            setLive(EMPTY_LIVE_TURN);
+            toast(`启动 Agent 失败：${errorMessage(err)}`, 'error');
+          }
         }
       } catch (err) {
         toast(`创建项目失败：${errorMessage(err)}`, 'error');
@@ -738,7 +798,62 @@ export function App() {
     } finally {
       setSending(false);
     }
-  }, [attachedAssets, draft, refImage, selectedStarterId, sending, starters, toast]);
+  }, [attachedAssets, draft, openCreatedProject, refImage, selectedStarterId, sending, starters, toast]);
+
+  // One-click starter launch: create + open the starter project directly (no approval loop).
+  // If the user already typed a prompt, keep it as a follow-up customization request.
+  const handleLaunchStarter = useCallback(
+    async (starterId: string) => {
+      if (sending || launchingStarterId) return;
+      const starter = starters.find((item) => item.id === starterId) ?? null;
+      if (!starter) return;
+      const text = draft.trim();
+      const image = refImage;
+      const assetsToSend = attachedAssets;
+      const assetIds = assetsToSend.map((asset) => asset.id);
+      const hasDraft = Boolean(text || image || assetsToSend.length > 0);
+      const followUp =
+        text ||
+        (hasDraft ? `基于「${starter.title}」模板，按我的参考内容继续调整。` : '');
+      const titleSource = text ? text.split('\n')[0] : starter.title;
+      const payload: CreateProjectPayload = {
+        title: truncate(titleSource, 26),
+        starter_id: starter.id,
+      };
+      if (hasDraft) payload.prompt = followUp;
+      if (assetIds.length > 0) payload.asset_ids = assetIds;
+      if (image) payload.reference_image_b64 = stripDataUrl(image.dataUrl);
+
+      setLaunchingStarterId(starter.id);
+      try {
+        const created = await api.createProject(payload);
+        openCreatedProject(created, { stage: true });
+        void loadProjectsRef.current();
+        if (hasDraft) {
+          setLive({
+            ...EMPTY_LIVE_TURN,
+            running: true,
+            stage: '正在唤醒 Agent…',
+            startedAt: Date.now(),
+          });
+          try {
+            await api.chat(created.id, { message: followUp, asset_ids: assetIds });
+            setStreamArmed(true);
+          } catch (err) {
+            setLive(EMPTY_LIVE_TURN);
+            toast(`启动 Agent 失败：${errorMessage(err)}`, 'error');
+          }
+        } else {
+          setLive(EMPTY_LIVE_TURN);
+        }
+      } catch (err) {
+        toast(`打开模板失败：${errorMessage(err)}`, 'error');
+      } finally {
+        setLaunchingStarterId(null);
+      }
+    },
+    [attachedAssets, draft, launchingStarterId, openCreatedProject, refImage, sending, starters, toast],
+  );
 
   // One-click follow-up prompt from suggestion pills after a successful build.
   const handleQuickPrompt = useCallback(
@@ -866,10 +981,23 @@ export function App() {
       const pid = activeIdRef.current;
       if (!pid) return;
       if (kind === 'folder') {
+        const workdir = projectRef.current?.workdir || '';
+        const fallbackCopy = async (reason: string) => {
+          if (workdir && (await copyText(workdir))) {
+            toast(`无法直接打开文件夹（${reason}），已复制工程路径到剪贴板`, 'info');
+          } else {
+            toast(`打开文件夹失败：${reason}`, 'error');
+          }
+        };
         try {
-          await api.openFolder(pid);
+          const res = asRecord(await api.openFolder(pid));
+          if (res && res.ok === false) {
+            await fallbackCopy(String(res.detail ?? res.error ?? '系统未提供文件管理器'));
+          } else {
+            toast('已打开工程文件夹', 'success');
+          }
         } catch (err) {
-          toast(`打开文件夹失败：${errorMessage(err)}`, 'error');
+          await fallbackCopy(errorMessage(err));
         }
         return;
       }
@@ -929,7 +1057,7 @@ export function App() {
         if (activeIdRef.current === id) {
           activeIdRef.current = null;
           setActiveId(null);
-          writeStorage('studio.activeId', null);
+          writeStorage(ACTIVE_PROJECT_KEY, null);
           setProject(null);
           setLive(EMPTY_LIVE_TURN);
           setOptimistic([]);
@@ -947,13 +1075,13 @@ export function App() {
   );
 
   const handleUploadAsset = useCallback(
-    async (file: File): Promise<AssetItem | null> => {
+    async (file: File, category = 'character'): Promise<AssetItem | null> => {
       if (!/\.glb$/i.test(file.name)) {
         toast('仅支持上传 .glb 模型文件', 'error');
         return null;
       }
       try {
-        const created = await api.uploadAsset(file);
+        const created = await api.uploadAsset(file, category);
         await loadAssets(true);
         toast(`已上传「${assetDisplayName(created)}」到我的资产`, 'success');
         return created;
@@ -1025,12 +1153,13 @@ export function App() {
     if (event.button !== 0) return;
     event.preventDefault();
     const startX = event.clientX;
-    const startWidth = workbenchWidth;
+    const startWidth = displayWorkbenchWidth;
     setResizing(true);
 
     const onMove = (moveEvent: PointerEvent) => {
       const next = startWidth + (startX - moveEvent.clientX);
-      setWorkbenchWidth(Math.round(clamp(next, 380, Math.max(420, Math.round(window.innerWidth * 0.72)))));
+      const sidebarShown = sidebarOpen && !(window.innerWidth < 1220 && showWorkbench);
+      setWorkbenchWidth(clampWorkbenchWidth(next, window.innerWidth, sidebarShown));
     };
     const onUp = () => {
       setResizing(false);
@@ -1100,7 +1229,10 @@ export function App() {
     onRemoveAsset: removeAttachedAsset,
     refImage,
     onSetRefImage: setRefImage,
-    modelName: settings?.llm_model || '',
+    modelName:
+      settings?.llm_mode === 'mock' || settings?.llm_protocol === 'mock'
+        ? '模拟模式 (Mock)'
+        : settings?.llm_model || '',
     onOpenSettings: () => setSettingsOpen(true),
     disabled: backendOnline === false && !project,
     textareaRef: composerRef,
@@ -1125,26 +1257,31 @@ export function App() {
         )}
       >
         <TopBar
-          sidebarOpen={sidebarOpen}
+          sidebarOpen={sidebarVisible}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           project={project}
           versionLabel={currentVersion?.label ?? null}
           versionShort={currentVersion?.short ?? null}
           workbenchView={workbenchView}
-          workbenchOpen={workbenchOpen}
+          workbenchOpen={showWorkbench}
           onChangeView={handleChangeView}
-          onToggleWorkbench={() => setWorkbenchOpen((open) => !open)}
-          onNativePlay={() => void handleNativePlay()}
+          onToggleWorkbench={() => {
+            if (activeId === null && workbenchView !== 'assets') {
+              if (!showWorkbench) handleChangeView('assets');
+              else setWorkbenchOpen(false);
+              return;
+            }
+            setWorkbenchOpen((open) => !open);
+          }}
           onOpenGodot={() => void handleOpenGodot()}
           onExport={(kind) => void handleExport(kind)}
           onRebuild={() => void handleRebuild()}
           rebuilding={rebuilding}
-          nativePlaying={nativePlaying}
         />
 
         <div className="flex min-h-0 flex-1">
           <Sidebar
-            open={sidebarOpen}
+            open={sidebarVisible}
             projects={projects}
             loading={projectsLoading}
             activeId={activeId}
@@ -1159,7 +1296,7 @@ export function App() {
           />
 
           {/* Center: Agent conversation */}
-          <main className="relative flex min-w-0 flex-1 flex-col bg-canvas">
+          <main className="relative flex min-w-[380px] flex-1 flex-col bg-canvas">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_340px_at_50%_-140px,rgba(99,102,241,0.075),transparent_70%)]" />
 
             {!activeId ? (
@@ -1172,6 +1309,8 @@ export function App() {
                 onRetryStarters={() => void loadStarters()}
                 selectedStarterId={selectedStarterId}
                 onSelectStarter={setSelectedStarterId}
+                onLaunchStarter={(id) => void handleLaunchStarter(id)}
+                launchingStarterId={launchingStarterId}
                 composer={composerProps}
               />
             ) : !project ? (
@@ -1242,17 +1381,46 @@ export function App() {
                   quickPromptBusy={sending || isRunning}
                 />
 
-                <div className="relative z-10 shrink-0 px-5 pb-3.5 pt-1.5">
-                  <div className="mx-auto w-full max-w-[780px]">
-                    <Composer variant="chat" {...composerProps} autoFocus />
+                {project.pending_approval ? (
+                  <div className="relative z-10 shrink-0 px-5 pb-3.5 pt-1.5">
+                    <div className="mx-auto w-full max-w-[780px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warn/25 bg-card px-3.5 py-2.5 shadow-[0_18px_48px_-22px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.035)]">
+                        <div className="flex min-w-0 items-center gap-2 text-[12.5px] text-ink-2">
+                          <Sparkles size={14} className="shrink-0 text-warn" />
+                          <span className="min-w-0">请在上方方案卡片点击「开始搭建」或「继续调整」</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleStop()}
+                          disabled={stopping}
+                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/12 px-3 text-[12.5px] font-medium text-danger transition-colors hover:bg-danger/18 disabled:opacity-50"
+                        >
+                          {stopping ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <Square size={11.5} fill="currentColor" />
+                          )}
+                          停止
+                        </button>
+                      </div>
+                      <div className="mt-2 flex items-center justify-center gap-1.5 px-1 text-[10.5px] text-ink-3">
+                        确认方向后会解除输入框锁定，继续和 Agent 对话
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="relative z-10 shrink-0 px-5 pb-3.5 pt-1.5">
+                    <div className="mx-auto w-full max-w-[780px]">
+                      <Composer variant="chat" {...composerProps} autoFocus />
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </main>
 
           {/* Resizable workbench */}
-          {workbenchOpen ? (
+          {showWorkbench ? (
             <>
               <div
                 role="separator"
@@ -1269,7 +1437,7 @@ export function App() {
                 />
               </div>
               <div
-                style={{ width: workbenchWidth }}
+                style={{ width: displayWorkbenchWidth }}
                 className={cn('min-h-0 shrink-0 overflow-hidden', resizing && 'pointer-events-none')}
               >
                 <Workbench

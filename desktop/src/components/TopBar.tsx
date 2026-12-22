@@ -16,7 +16,6 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  Play,
   ScrollText,
   type LucideIcon,
 } from 'lucide-react';
@@ -38,12 +37,10 @@ interface TopBarProps {
   workbenchOpen: boolean;
   onChangeView: (view: WorkbenchView) => void;
   onToggleWorkbench: () => void;
-  onNativePlay: () => void;
   onOpenGodot: () => void;
   onExport: (kind: 'web' | 'source' | 'folder') => void;
   onRebuild: () => void;
   rebuilding: boolean;
-  nativePlaying: boolean;
 }
 
 const VIEWS: Array<{ id: WorkbenchView; label: string; icon: LucideIcon }> = [
@@ -76,12 +73,10 @@ export function TopBar({
   workbenchOpen,
   onChangeView,
   onToggleWorkbench,
-  onNativePlay,
   onOpenGodot,
   onExport,
   onRebuild,
   rebuilding,
-  nativePlaying,
 }: TopBarProps) {
   const hasProject = Boolean(project);
   const status = projectStatus(project);
@@ -170,18 +165,6 @@ export function TopBar({
         <span className="mx-0.5 h-4 w-px bg-hairline" />
 
         {/* Actions */}
-        <Tip label={hasProject ? '用本地 Godot 窗口极速试玩当前工程' : '请先选择或新建项目'} side="bottom">
-          <button
-            type="button"
-            onClick={onNativePlay}
-            disabled={!hasProject || nativePlaying}
-            className={actionButton}
-          >
-            {nativePlaying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
-            原生试玩
-          </button>
-        </Tip>
-
         <Tip label={hasProject ? '在 Godot 4.4.1 编辑器中打开 work/project.godot' : '请先选择或新建项目'} side="bottom">
           <button type="button" onClick={onOpenGodot} disabled={!hasProject} className={actionButton}>
             <ExternalLink size={12} />

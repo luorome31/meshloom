@@ -258,8 +258,13 @@ export function Composer({
           )}
         />
 
-        <div className={cn('flex items-center justify-between gap-2', variant === 'hero' ? 'mt-2 px-0.5' : 'mt-1.5 px-0.5')}>
-          <div className="flex min-w-0 items-center gap-1">
+        <div
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5',
+            variant === 'hero' ? 'mt-2 px-0.5' : 'mt-1.5 px-0.5',
+          )}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <input
               ref={fileRef}
               type="file"
@@ -275,7 +280,7 @@ export function Composer({
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={disabled}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[12px] text-ink-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-40"
             >
               <ImagePlus size={14} />
               参考图
@@ -293,7 +298,7 @@ export function Composer({
                 type="button"
                 disabled={disabled}
                 className={cn(
-                  'inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] transition-colors disabled:opacity-40',
+                  'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[12px] transition-colors disabled:opacity-40',
                   attachedAssets.length > 0
                     ? 'bg-accent/12 text-accent-ink hover:bg-accent/18'
                     : 'text-ink-2 hover:bg-hover hover:text-ink',
@@ -310,12 +315,12 @@ export function Composer({
             </AssetPickerPopover>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Tip label="模型配置（点击打开设置）" side="top">
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="hidden h-7 items-center gap-1.5 rounded-lg px-2 text-[11.5px] text-ink-3 transition-colors hover:bg-hover hover:text-ink-2 sm:inline-flex"
+                className="hidden h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[11.5px] text-ink-3 transition-colors hover:bg-hover hover:text-ink-2 sm:inline-flex"
               >
                 <Cpu size={12.5} />
                 <span className="max-w-[130px] truncate font-mono">{modelName || '未配置模型'}</span>
@@ -327,7 +332,7 @@ export function Composer({
                 type="button"
                 onClick={onStop}
                 disabled={stopping}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/12 px-3 text-[12.5px] font-medium text-danger transition-colors hover:bg-danger/18 disabled:opacity-50"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-danger/30 bg-danger/12 px-3 text-[12.5px] font-medium text-danger transition-colors hover:bg-danger/18 disabled:opacity-50"
               >
                 {stopping ? <Loader2 size={13} className="animate-spin" /> : <Square size={11.5} fill="currentColor" />}
                 停止
@@ -339,7 +344,7 @@ export function Composer({
                 disabled={!canSend}
                 aria-label="发送"
                 className={cn(
-                  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_20px_-10px_rgba(99,102,241,0.9)] transition-all hover:bg-accent-soft disabled:bg-card-2 disabled:text-ink-3 disabled:shadow-none',
+                  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_20px_-10px_rgba(99,102,241,0.9)] transition-all hover:bg-accent-soft disabled:bg-card-2 disabled:text-ink-3 disabled:shadow-none',
                   variant === 'chat' && 'w-8 px-0',
                 )}
               >

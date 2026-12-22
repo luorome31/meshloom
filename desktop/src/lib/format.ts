@@ -112,6 +112,27 @@ export function formatDimensions(dim: AssetDimensions): string {
   return '';
 }
 
+const THEME_LABELS: Record<string, string> = {
+  party: '派对',
+  city: '都市',
+  dungeon: '地牢',
+  arcade: '肉鸽',
+  'sci-fi': '科幻',
+  scifi: '科幻',
+  adventure: '冒险',
+  nature: '自然',
+  anime: '二次元',
+  meme: '热梗',
+  custom: '自定义',
+};
+
+export function themeLabel(theme: string | undefined | null): string {
+  const raw = (theme ?? '').trim();
+  if (!raw) return '';
+  const key = raw.toLowerCase();
+  return THEME_LABELS[key] ?? raw;
+}
+
 /* ── Assets ───────────────────────────────────────────────────────────────── */
 
 export function assetDisplayName(asset: Pick<AssetItem, 'zh_name' | 'name' | 'id'>): string {

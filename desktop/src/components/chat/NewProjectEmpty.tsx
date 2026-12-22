@@ -1,6 +1,6 @@
-import { Check, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, Loader2, Play, RefreshCw, Sparkles } from 'lucide-react';
 import type { AssetItem, StarterKit } from '../../types';
-import { assetDisplayName, assetThumbnail, findAssetMatch } from '../../lib/format';
+import { assetDisplayName, assetThumbnail, findAssetMatch, themeLabel } from '../../lib/format';
 import { cn, truncate } from '../../lib/utils';
 import { AssetThumb } from '../ui/AssetThumb';
 import { Composer, type ComposerProps } from './Composer';
@@ -21,6 +21,8 @@ interface NewProjectEmptyProps {
   onRetryStarters: () => void;
   selectedStarterId: string | null;
   onSelectStarter: (id: string | null) => void;
+  onLaunchStarter: (id: string) => void;
+  launchingStarterId: string | null;
   composer: Omit<ComposerProps, 'variant' | 'canSendEmpty'>;
 }
 
@@ -33,6 +35,8 @@ export function NewProjectEmpty({
   onRetryStarters,
   selectedStarterId,
   onSelectStarter,
+  onLaunchStarter,
+  launchingStarterId,
   composer,
 }: NewProjectEmptyProps) {
   const selectedStarter = starters.find((starter) => starter.id === selectedStarterId) ?? null;
@@ -104,7 +108,7 @@ export function NewProjectEmpty({
               <Sparkles size={13} className="text-accent-soft" />
               可玩模板
             </div>
-            <span className="text-[10.5px] text-ink-3">精选内置 3D 示范 · 点击选中后直接开始</span>
+            <span className="text-[10.5px] text-ink-3">精选内置 3D 示范 · 点击卡片立即体验，或「选作底稿」后补充想法</span>
           </div>
 
           {startersLoading && starters.length === 0 ? (
@@ -139,49 +143,77 @@ export function NewProjectEmpty({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {starters.map((starter) => {
                 const selected = starter.id === selectedStarterId;
+                const launching = launchingStarterId === starter.id;
+                const busy = Boolean(launchingStarterId) || composer.sending;
                 const heroAsset = findAssetMatch(starter.hero_asset_id, assets);
                 const thumb = heroAsset ? assetThumbnail(heroAsset) : undefined;
                 const heroName = heroAsset ? assetDisplayName(heroAsset) : starter.hero_asset_id;
                 return (
-                  <button
+                  <div
                     key={starter.id}
-                    type="button"
-                    onClick={() => onSelectStarter(selected ? null : starter.id)}
-                    aria-pressed={selected}
                     className={cn(
-                      'group relative overflow-hidden rounded-xl border bg-card text-left transition-all duration-200',
+                      'group relative overflow-hidden rounded-xl border bg-card transition-all duration-200',
                       selected
                         ? 'border-accent/70 shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_14%,transparent),0_16px_36px_-22px_rgba(0,0,0,0.8)]'
                         : 'border-hairline hover:-translate-y-0.5 hover:border-hairline-strong hover:bg-card-2 hover:shadow-[0_16px_36px_-24px_rgba(0,0,0,0.8)]',
                     )}
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden border-b border-hairline bg-[radial-gradient(ellipse_80%_80%_at_50%_30%,rgba(129,140,248,0.18),transparent_65%),var(--card-2)]">
-                      <AssetThumb
-                        src={thumb}
-                        alt={starter.title}
-                        iconSize={22}
-                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-                      <span className="absolute left-2 top-2 rounded-full border border-white/10 bg-black/45 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
-                        {starter.theme || '模板'}
-                      </span>
-                      {selected ? (
-                        <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white shadow-md">
-                          <Check size={12} strokeWidth={2.8} />
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onLaunchStarter(starter.id)}
+                      className="block w-full text-left disabled:cursor-wait"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden border-b border-hairline bg-[#0b0d11]">
+                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_30%,rgba(129,140,248,0.2),transparent_65%)]" />
+                        <AssetThumb
+                          src={thumb}
+                          alt={starter.title}
+                          iconSize={22}
+                          className="relative h-full w-full object-contain p-1.5 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                        <span className="absolute left-2 top-2 rounded-full border border-white/10 bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
+                          {themeLabel(starter.theme) || '模板'}
                         </span>
-                      ) : null}
-                      <span className="absolute bottom-2 left-2.5 max-w-[85%] truncate text-[10px] text-white/70">
-                        {heroName}
-                      </span>
-                    </div>
-                    <div className="p-3">
-                      <div className="truncate text-[12.5px] font-medium text-ink">{starter.title}</div>
-                      <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-3">
-                        {starter.subtitle || starter.description}
+                        {launching ? (
+                          <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/60 text-[11px] font-medium text-white backdrop-blur-[1px]">
+                            <Loader2 size={14} className="animate-spin" />
+                            正在载入模板…
+                          </span>
+                        ) : (
+                          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                            <Play size={9.5} fill="currentColor" />
+                            立即体验
+                          </span>
+                        )}
+                        <span className="absolute bottom-2 left-2.5 max-w-[58%] truncate text-[10px] text-white/70">
+                          {heroName}
+                        </span>
                       </div>
-                    </div>
-                  </button>
+                      <div className="p-3">
+                        <div className="truncate text-[12.5px] font-medium text-ink">{starter.title}</div>
+                        <div className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-3">
+                          {starter.subtitle || starter.description}
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectStarter(selected ? null : starter.id)}
+                      aria-pressed={selected}
+                      title={selected ? '取消选作底稿' : '选作底稿：在输入框补充想法后再生成'}
+                      className={cn(
+                        'absolute right-2 top-2 z-10 inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[10px] font-medium backdrop-blur-md transition-colors',
+                        selected
+                          ? 'border-accent/60 bg-accent text-white'
+                          : 'border-white/15 bg-black/50 text-white/85 hover:bg-black/70 hover:text-white',
+                      )}
+                    >
+                      {selected ? <Check size={10.5} strokeWidth={2.8} /> : null}
+                      {selected ? '已选底稿' : '选作底稿'}
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -190,7 +222,7 @@ export function NewProjectEmpty({
           {selectedStarter ? (
             <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-accent-ink">
               <Check size={12} />
-              已选择「{selectedStarter.title}」，点击发送即可开始搭建，也可以补充你的想法
+              已选作底稿「{selectedStarter.title}」，可在上方输入想法后发送，或直接点击模板卡片立即体验
             </div>
           ) : null}
         </div>

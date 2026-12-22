@@ -40,6 +40,50 @@ function flattenFiles(nodes: FileNode[], out: string[] = []): string[] {
   return out;
 }
 
+const BINARY_EXT_RE =
+  /\.(ttf|otf|woff2?|glb|gltf|bin|png|jpe?g|webp|gif|bmp|ico|wav|mp3|ogg|flac|wasm|pck|zip|so|dll|exe|pdf)$/i;
+
+function isBinaryPath(path: string): boolean {
+  return BINARY_EXT_RE.test(path);
+}
+
+function binaryTypeLabel(path: string): string {
+  const ext = path.split('.').pop()?.toLowerCase() ?? '';
+  if (['ttf', 'otf', 'woff', 'woff2'].includes(ext)) return '字体文件';
+  if (['glb', 'gltf'].includes(ext)) return '3D 模型';
+  if (['obj', 'fbx'].includes(ext)) return '3D 模型';
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico'].includes(ext)) return '图片';
+  if (['wav', 'mp3', 'ogg', 'flac'].includes(ext)) return '音频';
+  if (ext === 'wasm') return 'WebAssembly 模块';
+  if (ext === 'pck') return 'Godot 资源包';
+  if (ext === 'bin') return '二进制数据';
+  return '二进制文件';
+}
+
+function formatBytes(bytes: number | null): string {
+  if (bytes === null || !Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function pickDefaultFile(files: string[]): string | null {
+  if (files.length === 0) return null;
+  const find = (pred: (path: string) => boolean) => files.find(pred);
+  return (
+    find((path) => path === 'scripts/main.gd') ??
+    find((path) => /(^|\/)scripts\/main\.gd$/i.test(path)) ??
+    find((path) => /\.gd$/i.test(path)) ??
+    find((path) => path === 'scenes/main.tscn') ??
+    find((path) => /(^|\/)scenes\/main\.tscn$/i.test(path)) ??
+    find((path) => path === 'project.godot') ??
+    find((path) => /(^|\/)project\.godot$/i.test(path)) ??
+    find((path) => !isBinaryPath(path)) ??
+    files[0] ??
+    null
+  );
+}
+
 function fileIcon(path: string): ReactNode {
   if (/\.(gd)$/i.test(path)) return <FileCode2 size={12.5} className="text-accent-soft/85" />;
   if (/\.(tscn|tres|godot|cfg|import)$/i.test(path)) return <FileText size={12.5} className="text-ink-3" />;
@@ -195,6 +239,7 @@ function TreeRow({
         <button
           type="button"
           onClick={() => onToggle(node.path)}
+          title={node.path}
           className="flex h-7 w-full items-center gap-1 rounded-md pr-2 text-left text-[12px] text-ink-2 transition-colors hover:bg-hover hover:text-ink"
           style={{ paddingLeft: pad }}
         >
@@ -252,6 +297,8 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [content, setContent] = useState<string>('');
+  const [fileBinary, setFileBinary] = useState(false);
+  const [fileSize, setFileSize] = useState<number | null>(null);
   const [fileLoading, setFileLoading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [mode, setMode] = useState<'file' | 'diff'>('file');
@@ -283,8 +330,7 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
       const files = flattenFiles(next);
       setSelectedPath((prev) => {
         if (prev && files.includes(prev)) return prev;
-        if (files.includes('main.gd')) return 'main.gd';
-        return files[0] ?? null;
+        return pickDefaultFile(files);
       });
     } catch (err) {
       if (projectIdRef.current === projectId) setTreeError(errorMessage(err));
@@ -301,6 +347,8 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
     setExpanded({});
     setSelectedPath(null);
     setContent('');
+    setFileBinary(false);
+    setFileSize(null);
     setFileError(null);
     setDiffText('');
     setDiffError(null);
@@ -329,16 +377,39 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   const loadFile = useCallback(
     async (path: string) => {
       if (!projectId) return;
+      const pathIsBinary = isBinaryPath(path);
       setFileLoading(true);
       setFileError(null);
+      setFileBinary(pathIsBinary);
+      setFileSize(null);
+      if (pathIsBinary) {
+        setContent('');
+      }
       try {
         const res = await api.getFile(projectId, path);
         if (projectIdRef.current !== projectId || selectedPathRef.current !== path) return;
-        setContent(res.content ?? '');
+        const binary = Boolean(res.binary) || pathIsBinary;
+        setFileBinary(binary);
+        const reportedSize = typeof res.size === 'number' ? res.size : typeof res.size_bytes === 'number' ? res.size_bytes : null;
+        if (binary) {
+          setContent('');
+          const size =
+            reportedSize ??
+            (res.content ? new Blob([res.content]).size : null);
+          setFileSize(size);
+        } else {
+          setContent(res.content ?? '');
+          setFileSize(reportedSize);
+        }
       } catch (err) {
         if (projectIdRef.current === projectId && selectedPathRef.current === path) {
-          setFileError(errorMessage(err));
-          setContent('');
+          if (pathIsBinary) {
+            setFileBinary(true);
+            setContent('');
+          } else {
+            setFileError(errorMessage(err));
+            setContent('');
+          }
         }
       } finally {
         if (projectIdRef.current === projectId && selectedPathRef.current === path) setFileLoading(false);
@@ -350,6 +421,8 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   useEffect(() => {
     if (!selectedPath) {
       setContent('');
+      setFileBinary(false);
+      setFileSize(null);
       setFileError(null);
       return;
     }
@@ -384,6 +457,7 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
   const diffLines = useMemo<DiffLine[]>(() => parseDiff(diffText), [diffText]);
   const lineCount = useMemo(() => (content ? content.split('\n').length : 0), [content]);
   const codeLines = useMemo(() => (content ? content.split('\n') : []), [content]);
+  const selectedIsBinary = Boolean(selectedPath && (fileBinary || isBinaryPath(selectedPath)));
 
   const handleSelectFile = (path: string) => {
     setSelectedPath(path);
@@ -466,9 +540,17 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
         <div className="flex h-10 shrink-0 items-center gap-2 border-b border-hairline bg-panel/60 px-2.5">
           {mode === 'file' ? (
             <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[11.5px] text-ink-2">
-              <FileCode2 size={13} className="shrink-0 text-ink-3" />
-              <span className="truncate font-mono">{selectedPath ?? '未选择文件'}</span>
-              {lineCount > 0 ? (
+              {selectedIsBinary ? (
+                <Box size={13} className="shrink-0 text-warn/80" />
+              ) : (
+                <FileCode2 size={13} className="shrink-0 text-ink-3" />
+              )}
+              <span className="truncate font-mono" title={selectedPath ?? undefined}>
+                {selectedPath ?? '未选择文件'}
+              </span>
+              {selectedIsBinary ? (
+                <span className="shrink-0 font-mono text-[10px] text-ink-3">· {formatBytes(fileSize)}</span>
+              ) : lineCount > 0 ? (
                 <span className="shrink-0 font-mono text-[10px] text-ink-3">· {lineCount} 行</span>
               ) : null}
             </div>
@@ -568,7 +650,38 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
         {/* Viewer body */}
         {mode === 'file' ? (
           <div className="min-h-0 flex-1 overflow-hidden bg-code">
-            {fileLoading && !content ? (
+            {selectedPath && selectedIsBinary ? (
+              <div className="flex h-full items-center justify-center overflow-auto px-6 py-8">
+                <div className="flex w-full max-w-[340px] flex-col items-center rounded-2xl border border-hairline bg-card/70 px-6 py-7 text-center shadow-[0_18px_44px_-28px_rgba(0,0,0,0.7)]">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline bg-card-2 text-warn/85">
+                    {/\.(png|jpe?g|webp|gif|bmp|ico)$/i.test(selectedPath) ? (
+                      <ImageIcon size={20} />
+                    ) : (
+                      <Box size={20} />
+                    )}
+                  </span>
+                  <div className="mt-3.5 w-full break-words text-[13px] font-medium text-ink">
+                    {selectedPath.split('/').pop()}
+                  </div>
+                  <div className="mt-1 w-full break-all font-mono text-[10.5px] text-ink-3">{selectedPath}</div>
+                  <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                    <div className="rounded-xl border border-hairline bg-canvas/50 px-2.5 py-2 text-left">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-ink-3">类型</div>
+                      <div className="mt-0.5 truncate text-[11.5px] text-ink">{binaryTypeLabel(selectedPath)}</div>
+                    </div>
+                    <div className="rounded-xl border border-hairline bg-canvas/50 px-2.5 py-2 text-left">
+                      <div className="text-[10px] font-medium uppercase tracking-wider text-ink-3">大小</div>
+                      <div className="mt-0.5 font-mono text-[11.5px] tabular-nums text-ink">
+                        {formatBytes(fileSize)}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="mt-4 text-[11px] leading-relaxed text-ink-3">
+                    这是二进制资源文件，无法以文本方式预览。可在 3D 舞台、构建日志或本地工程目录中查看与使用。
+                  </p>
+                </div>
+              </div>
+            ) : fileLoading && !content ? (
               <div className="space-y-2.5 p-4">
                 {[72, 54, 84, 40, 66, 58, 78, 48].map((width, i) => (
                   <div key={i} className="flex items-center gap-3">
@@ -605,10 +718,10 @@ export function FilesInspector({ project, versions, refreshKey }: FilesInspector
                 className="h-full rounded-none border-0 bg-code"
                 bodyClassName="min-h-0 flex-1 overflow-auto"
               >
-                <div className="min-w-max py-3 pr-4 font-mono text-[12px] leading-[1.7]">
+                <div className="w-max min-w-full py-3 pr-8 font-mono text-[12px] leading-[1.7]">
                   {codeLines.map((line, index) => (
                     <div key={index} className="flex hover:bg-hover/60">
-                      <span className="w-11 shrink-0 select-none pr-3 text-right text-[11px] tabular-nums text-ink-3/65">
+                      <span className="sticky left-0 z-10 w-11 shrink-0 select-none bg-code pr-3 text-right text-[11px] tabular-nums text-ink-3/65">
                         {index + 1}
                       </span>
                       <span className="whitespace-pre pl-1 pr-2 text-ink/90">

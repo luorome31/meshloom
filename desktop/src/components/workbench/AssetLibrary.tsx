@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
-  AtSign,
   Box,
   Film,
   Info,
@@ -25,6 +24,7 @@ import {
   isUserAsset,
   matchesAssetFilter,
   matchesAssetSearch,
+  themeLabel,
 } from '../../lib/format';
 import { cn, truncate } from '../../lib/utils';
 import { btnBase, btnPrimary, btnSecondary, btnSize } from '../../lib/styles';
@@ -33,11 +33,13 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Tip } from '../ui/Tooltip';
 import { ModelViewer3D, type ModelInfo } from './ModelViewer3D';
 
+type UploadCategory = 'character' | 'vehicle' | 'environment' | 'prop';
+
 interface AssetLibraryProps {
   assets: AssetItem[];
   loading: boolean;
   onRefresh: () => void | Promise<void>;
-  onUpload: (file: File) => Promise<AssetItem | null>;
+  onUpload: (file: File, category: UploadCategory) => Promise<AssetItem | null>;
   onDelete: (asset: AssetItem) => Promise<void>;
   onQuote: (asset: AssetItem) => void;
 }
@@ -49,6 +51,13 @@ const FILTERS: Array<{ id: AssetFilter; label: string }> = [
   { id: 'environment', label: '场景' },
   { id: 'prop', label: '道具' },
   { id: 'mine', label: '我的资产' },
+];
+
+const UPLOAD_CATEGORIES: Array<{ id: UploadCategory; label: string }> = [
+  { id: 'character', label: '角色' },
+  { id: 'vehicle', label: '载具' },
+  { id: 'environment', label: '场景' },
+  { id: 'prop', label: '道具' },
 ];
 
 export function AssetLibrary({
@@ -63,6 +72,7 @@ export function AssetLibrary({
   const [filter, setFilter] = useState<AssetFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadCategory, setUploadCategory] = useState<UploadCategory>('character');
   const [pendingDelete, setPendingDelete] = useState<AssetItem | null>(null);
   const [activeAnim, setActiveAnim] = useState<string | null>(null);
   const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
@@ -93,7 +103,7 @@ export function AssetLibrary({
     if (!file || uploading) return;
     setUploading(true);
     try {
-      const created = await onUpload(file);
+      const created = await onUpload(file, uploadCategory);
       if (created) {
         setFilter('all');
         setQuery('');
@@ -110,8 +120,8 @@ export function AssetLibrary({
     <div className="flex h-full min-h-0 flex-col">
       {/* Header */}
       <div className="shrink-0 space-y-2 border-b border-hairline bg-panel/60 px-2.5 py-2.5">
-        <div className="flex items-center gap-1.5">
-          <div className="relative min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="relative min-w-[140px] flex-1">
             <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
             <input
               value={query}
@@ -142,6 +152,20 @@ export function AssetLibrary({
             </button>
           </Tip>
 
+          <select
+            aria-label="上传分类"
+            title="上传素材分类"
+            value={uploadCategory}
+            onChange={(event) => setUploadCategory(event.target.value as UploadCategory)}
+            className="h-8 shrink-0 rounded-lg border border-hairline bg-card px-1.5 text-[11px] text-ink-2 outline-none transition-colors hover:border-hairline-strong hover:text-ink focus:border-accent/55"
+          >
+            {UPLOAD_CATEGORIES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+
           <input
             ref={fileRef}
             type="file"
@@ -157,6 +181,7 @@ export function AssetLibrary({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
+            title={`上传为${UPLOAD_CATEGORIES.find((item) => item.id === uploadCategory)?.label ?? '角色'}`}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/12 px-2.5 text-[11.5px] font-medium text-accent-ink transition-colors hover:bg-accent/20 disabled:opacity-50"
           >
             {uploading ? <Loader2 size={12.5} className="animate-spin" /> : <Upload size={12.5} />}
@@ -225,6 +250,7 @@ export function AssetLibrary({
               {assetModelUrl(selected) ? (
                 <ModelViewer3D
                   url={assetModelUrl(selected)!}
+                  source={selected.source}
                   activeAnimation={activeAnim}
                   onLoaded={(info) => setModelInfo(info)}
                 />
@@ -275,7 +301,7 @@ export function AssetLibrary({
                 </div>
                 <div className="mt-0.5 truncate text-[10px] text-ink-3">
                   {selected.license || 'CC0 / 用户上传'}
-                  {selected.theme ? ` · ${selected.theme}` : ''}
+                  {selected.theme ? ` · ${themeLabel(selected.theme)}` : ''}
                 </div>
               </div>
             </div>
@@ -340,7 +366,6 @@ export function AssetLibrary({
               onClick={() => onQuote(selected)}
               className={cn(btnBase, btnPrimary, btnSize.md, 'min-w-0 flex-1')}
             >
-              <AtSign size={14} />
               @引用到对话
             </button>
             {isUserAsset(selected) ? (
@@ -448,7 +473,13 @@ export function AssetLibrary({
                           {assetDisplayName(asset)}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-ink-3">
-                          {mine ? <span className="text-warn">我的资产</span> : <span className="truncate">{asset.theme || asset.source || '内置'}</span>}
+                          {mine ? (
+                            <span className="text-warn">我的资产</span>
+                          ) : (
+                            <span className="truncate">
+                              {asset.theme ? themeLabel(asset.theme) : asset.source || '内置'}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </button>

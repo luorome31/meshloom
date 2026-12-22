@@ -329,28 +329,30 @@ export function BuildLogs({
           </div>
           <div className="overflow-hidden rounded-xl border border-hairline bg-code">
             <div className="max-h-[300px] overflow-auto p-3 font-mono text-[11px] leading-[1.75]">
-              {logLines.map((line, index) => (
-                <div
-                  key={index}
-                  className={cn(
-                    'whitespace-pre-wrap break-all',
-                    line.tone === 'cmd' && 'text-accent-ink',
-                    line.tone === 'meta' && 'text-ink-3',
-                    line.tone === 'ok' && 'text-ok',
-                    line.tone === 'error' && 'text-danger',
-                    line.tone === 'warn' && 'text-warn',
-                    line.tone === 'normal' && 'text-ink-2',
-                  )}
-                >
-                  {line.text}
-                </div>
-              ))}
-              {running || rebuilding ? (
-                <div className="flex items-center gap-1.5 pt-1 text-accent-soft">
-                  <Loader2 size={11} className="animate-spin" />
-                  <span>{stage || '正在构建…'}</span>
-                </div>
-              ) : null}
+              <div className="w-max min-w-full">
+                {logLines.map((line, index) => (
+                  <div
+                    key={index}
+                    className={cn(
+                      'whitespace-pre',
+                      line.tone === 'cmd' && 'text-accent-ink',
+                      line.tone === 'meta' && 'text-ink-3',
+                      line.tone === 'ok' && 'text-ok',
+                      line.tone === 'error' && 'text-danger',
+                      line.tone === 'warn' && 'text-warn',
+                      line.tone === 'normal' && 'text-ink-2',
+                    )}
+                  >
+                    {line.text}
+                  </div>
+                ))}
+                {running || rebuilding ? (
+                  <div className="flex items-center gap-1.5 pt-1 text-accent-soft">
+                    <Loader2 size={11} className="animate-spin" />
+                    <span>{stage || '正在构建…'}</span>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>

@@ -31,7 +31,7 @@ interface WorkbenchProps {
   onGoToView: (view: WorkbenchView) => void;
   onPreviewImage: (src: string, title: string) => void;
   onRefreshAssets: () => void | Promise<void>;
-  onUploadAsset: (file: File) => Promise<AssetItem | null>;
+  onUploadAsset: (file: File, category: 'character' | 'vehicle' | 'environment' | 'prop') => Promise<AssetItem | null>;
   onDeleteAsset: (asset: AssetItem) => Promise<void>;
   onQuoteAsset: (asset: AssetItem) => void;
   onRebuild: () => void;

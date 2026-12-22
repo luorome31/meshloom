@@ -230,10 +230,11 @@ export const api = {
     return [];
   },
 
-  async uploadAsset(file: File): Promise<AssetItem> {
+  async uploadAsset(file: File, category = 'character'): Promise<AssetItem> {
     const form = new FormData();
     form.append('file', file, file.name);
     form.append('name', file.name.replace(/\.glb$/i, ''));
+    form.append('category', category);
     try {
       return await request<AssetItem>('/api/assets/upload', {
         method: 'POST',
@@ -250,6 +251,7 @@ export const api = {
           body: {
             name: file.name.replace(/\.glb$/i, ''),
             filename: file.name,
+            category,
             glb_b64: b64,
           },
           timeoutMs: 120_000,

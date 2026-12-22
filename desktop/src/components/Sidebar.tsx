@@ -60,7 +60,13 @@ export function Sidebar({
 }: SidebarProps) {
   const [pendingDelete, setPendingDelete] = useState<ProjectSummary | null>(null);
 
-  const modelName = settings?.llm_model || '未配置模型';
+  const llmMode = (
+    settings?.llm_mode ||
+    (settings?.llm_protocol === 'mock' ? 'mock' : settings?.llm_protocol) ||
+    ''
+  ).toLowerCase();
+  const isMock = llmMode === 'mock';
+  const modelName = isMock ? '模拟模式 (Mock)' : settings?.llm_model || '未配置模型';
   const tokens = cost?.llm_tokens ?? 0;
   const usd = cost?.llm_usd_est ?? 0;
   const credits = cost?.meshy_credits ?? 0;
@@ -243,7 +249,11 @@ export function Sidebar({
             >
               <Settings size={14} className="text-ink-3" />
               设置
-              {settings && !settings.has_llm_key ? (
+              {isMock ? (
+                <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/12 px-1.5 py-px text-[10px] font-medium text-accent-ink">
+                  模拟模式 (Mock)
+                </span>
+              ) : settings && !settings.has_llm_key ? (
                 <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-warn/25 bg-warn/10 px-1.5 py-px text-[10px] text-warn">
                   待配置密钥
                 </span>

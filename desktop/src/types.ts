@@ -17,6 +17,9 @@ export interface SettingsResponse {
   has_meshy_key: boolean;
   auto_approve_plan: boolean;
   theme: string;
+  llm_mode?: string;
+  meshy_mode?: string;
+  settings_path?: string;
 }
 
 export interface SettingsPatch {
@@ -37,6 +40,9 @@ export interface CheckResponse {
   bwrap: boolean;
   llm_configured: boolean;
   meshy_configured: boolean;
+  llm_mode?: string;
+  meshy_mode?: string;
+  settings_path?: string;
 }
 
 export interface SkillInfo {
@@ -174,6 +180,9 @@ export interface ApprovePayload {
 export interface FileContent {
   path: string;
   content: string;
+  binary?: boolean;
+  size?: number;
+  size_bytes?: number;
 }
 
 export interface DiffResponse {
