@@ -1,4 +1,4 @@
-"""FastAPI REST + SSE + isolated static preview server for 造境台 Studio."""
+"""FastAPI REST + SSE + isolated static preview server for Meshloom."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from . import __version__, assets, config, godot_builder, projects, providers_3d
 from .agent import AgentBusyError, AgentRunner
 from .projects import ProjectStore
 
-DEFAULT_DATA_DIR = Path.home() / ".local/share/zaojingtai-studio"
+DEFAULT_DATA_DIR = Path.home() / ".local/share/meshloom"
 PREVIEW_MIME = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -132,7 +132,7 @@ def create_app(
     store.agent = runner
 
     app = FastAPI(
-        title="造境台 Studio Backend",
+        title="Meshloom Backend",
         version=__version__,
         docs_url=None,
         redoc_url=None,
@@ -522,7 +522,7 @@ def create_preview_app(data_dir: str | os.PathLike[str] | None = None) -> FastAP
     root = resolve_data_dir(data_dir)
     previews_root = (root / "previews").resolve()
     app = FastAPI(
-        title="造境台 Studio Preview Server",
+        title="Meshloom Preview Server",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

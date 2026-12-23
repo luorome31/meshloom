@@ -81,7 +81,7 @@ export function NewProjectEmpty({
           把一句话，变成可玩的 3D 世界
         </h1>
         <p className="mx-auto mt-2.5 max-w-[500px] text-balance text-center text-[13px] leading-relaxed text-ink-2">
-          描述你的想法，造境台会加载技能、检索 CC0 素材，并驱动 Godot 完成搭建、构建与视觉自检。
+          描述你的想法，Meshloom会加载技能、检索 CC0 素材，并驱动 Godot 完成搭建、构建与视觉自检。
         </p>
 
         {/* Hero composer */}

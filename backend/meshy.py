@@ -243,7 +243,7 @@ def make_mock_glb(name: str = "model") -> bytes:
     idx_bytes = b"".join(struct.pack("<H", index) for index in indices)
     bin_bytes = pos_bytes + idx_bytes
     gltf: dict[str, Any] = {
-        "asset": {"version": "2.0", "generator": "Zaojingtai Studio Mock"},
+        "asset": {"version": "2.0", "generator": "Meshloom Mock"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": name or "MockModel"}],

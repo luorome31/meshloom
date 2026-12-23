@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-GIT_NAME = "Zaojingtai Studio"
+GIT_NAME = "Meshloom"
 GIT_EMAIL = "studio@local"
 _SHA_RE = re.compile(r"^[0-9a-fA-F]{4,40}$")
 _SEP = "\x1f"

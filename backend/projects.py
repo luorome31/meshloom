@@ -219,7 +219,7 @@ def _normalize_image_bytes(image_data: str | bytes) -> bytes:
 def _write_fallback_base(work_dir: Path, title: str) -> None:
     """Minimal runnable Godot 4.4.1 project used when templates/godot-base is absent."""
     work_dir.mkdir(parents=True, exist_ok=True)
-    safe_title = str(title or "Zaojingtai Project").replace('"', "'")
+    safe_title = str(title or "Meshloom Project").replace('"', "'")
     (work_dir / "project.godot").write_text(
         f"""; Engine configuration file.
 config_version=5

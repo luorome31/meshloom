@@ -1,4 +1,4 @@
-"""FastAPI integration tests for 造境台 Studio backend (mock LLM / Meshy)."""
+"""FastAPI integration tests for Meshloom backend (mock LLM / Meshy)."""
 
 from __future__ import annotations
 

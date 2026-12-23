@@ -1,8 +1,8 @@
 {
-  "name": "zaojingtai-studio-desktop",
+  "name": "meshloom-desktop",
   "private": true,
   "version": "2.0.0",
-  "description": "造境台 Studio — Agent-native 3D game creation desktop",
+  "description": "Meshloom — Agent-native 3D game creation desktop",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {

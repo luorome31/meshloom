@@ -1,4 +1,4 @@
-"""造境台 Studio · 3D Game Agent Harness backend package."""
+"""Meshloom · 3D Game Agent Harness backend package."""
 
 from pathlib import Path
 

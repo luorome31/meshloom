@@ -148,7 +148,7 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#090a0c',
     autoHideMenuBar: true,
-    title: '造境台 Studio',
+    title: 'Meshloom',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -199,7 +199,7 @@ if (!gotSingleInstanceLock) {
     if (process.env.STUDIO_NO_SANDBOX === '1') {
       app.commandLine.appendSwitch('no-sandbox');
     }
-    app.setName('造境台 Studio');
+    app.setName('Meshloom');
 
     ipcMain.handle('studio:open-external', async (_event, url: unknown) => {
       if (typeof url === 'string' && /^https?:\/\//i.test(url)) {

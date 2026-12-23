@@ -1,4 +1,4 @@
-# 造境台 Studio v2
+# Meshloom
 
 > 面向 3D 游戏创作的 Agent 原生桌面工作室：用自然语言描述玩法，Agent 直接读写 Godot 4.4.1 工程、检索 CC0 3D 素材、调用 Meshy 生成自定义模型、在沙箱中构建并截图自检，右侧 3D 舞台即点即玩。
 
@@ -55,7 +55,7 @@ python3 -m venv .venv
 ./start.sh --backend-only  # 仅启动 Python 后端，便于调试或浏览器访问 API
 ```
 
-无沙箱环境（如容器）可使用 `STUDIO_NO_SANDBOX=1 ./start.sh`。数据默认保存在 `~/.local/share/zaojingtai-studio/`，可通过 `STUDIO_DATA_DIR` 覆盖；端口可通过 `STUDIO_PORT`、`STUDIO_PREVIEW_PORT` 覆盖。
+无沙箱环境（如容器）可使用 `STUDIO_NO_SANDBOX=1 ./start.sh`。数据默认保存在 `~/.local/share/meshloom/`，可通过 `STUDIO_DATA_DIR` 覆盖；端口可通过 `STUDIO_PORT`、`STUDIO_PREVIEW_PORT` 覆盖。
 
 ## 配置 LLM 与 Meshy
 

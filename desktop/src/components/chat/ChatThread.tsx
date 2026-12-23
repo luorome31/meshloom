@@ -230,7 +230,7 @@ export function ChatThread({
             <div className="max-w-[360px] text-[12px] leading-relaxed text-ink-3">
               例如：「做一个骑士在草地上收集金币的小关卡，加入跳跃和二段跳」。
               <br />
-              造境台会先给出方向卡片，确认后再写入 Godot 工程并构建。
+              Meshloom会先给出方向卡片，确认后再写入 Godot 工程并构建。
             </div>
           </div>
         ) : null}

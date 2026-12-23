@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def default_data_dir() -> Path:
     return Path(
-        os.environ.get("STUDIO_DATA_DIR", str(Path.home() / ".local/share/zaojingtai-studio"))
+        os.environ.get("STUDIO_DATA_DIR", str(Path.home() / ".local/share/meshloom"))
     ).expanduser().resolve()
 
 
@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     os.umask(0o077)
     parser = argparse.ArgumentParser(
         prog="python -m backend",
-        description="造境台 Studio · 3D Game Agent Harness 后端服务",
+        description="Meshloom · 3D Game Agent Harness 后端服务",
     )
     parser.add_argument(
         "--port",
@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--data-dir",
         default=None,
-        help="数据目录（默认 ~/.local/share/zaojingtai-studio 或 STUDIO_DATA_DIR）",
+        help="数据目录（默认 ~/.local/share/meshloom 或 STUDIO_DATA_DIR）",
     )
     args = parser.parse_args(argv)
 

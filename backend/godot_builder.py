@@ -188,7 +188,7 @@ def _direct_godot(
     editor: Path, template: Path, src: Path, out: Path, args: list[str], timeout: int
 ) -> tuple[str, int, str]:
     """Run Godot without bubblewrap using an isolated HOME / XDG_DATA_HOME."""
-    tmp_root = Path(tempfile.mkdtemp(prefix="zaojingtai-godot-"))
+    tmp_root = Path(tempfile.mkdtemp(prefix="meshloom-godot-"))
     try:
         home = tmp_root / "home"
         data_home = tmp_root / "data"
@@ -478,7 +478,7 @@ def build_project(
         errors.append("工程目录不存在")
         return finalize()
 
-    with tempfile.TemporaryDirectory(prefix="zaojingtai-build-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="meshloom-build-") as tmp:
         tmp_path = Path(tmp)
         project = tmp_path / "project"
         out = tmp_path / "out"

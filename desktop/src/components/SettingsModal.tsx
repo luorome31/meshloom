@@ -444,7 +444,7 @@ export function SettingsModal({
   const settingsPath =
     serverSettings?.settings_path ||
     check?.settings_path ||
-    '~/.local/share/zaojingtai-studio/settings.json';
+    '~/.local/share/meshloom/settings.json';
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>

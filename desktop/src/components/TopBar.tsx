@@ -94,7 +94,7 @@ export function TopBar({
       <div className="flex select-none items-center gap-2 pl-1 pr-1.5">
         <BrandMark size={20} />
         <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-          <span className="text-[13px] font-semibold tracking-tight text-ink">造境台</span>
+          <span className="text-[13px] font-semibold tracking-tight text-ink">Meshloom</span>
           <span className="text-[11.5px] font-medium tracking-wide text-ink-3">Studio</span>
         </div>
       </div>

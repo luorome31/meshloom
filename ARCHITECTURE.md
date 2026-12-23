@@ -1,4 +1,4 @@
-# 造境台 Studio · 3D Game Agent Harness Architecture (v2)
+# Meshloom · 3D Game Agent Harness Architecture (v2)
 
 A restrained, modern desktop 3D Game Creation Harness built on **Electron + React/Vite/Tailwind + Python FastAPI Sidecar + Godot 4.4.1**.
 
@@ -66,7 +66,7 @@ All errors return HTTP 4xx/5xx with `{"detail": "..."}`.
 ### System & Settings
 - `GET /api/health` -> `{"ok": true, "version": "2.0.0", "preview_base": "http://127.0.0.1:8742"}`
 - `GET /api/settings` -> redacted settings (`llm_protocol`, `llm_base_url`, `llm_model`, `has_llm_key`, `meshy_limit_credits`, `has_meshy_key`, `auto_approve_plan`, `theme`)
-- `POST /api/settings` -> patch settings (secrets stored locally in `~/.local/share/zaojingtai-studio/settings.json` with `0600` perms, never echoed back)
+- `POST /api/settings` -> patch settings (secrets stored locally in `~/.local/share/meshloom/settings.json` with `0600` perms, never echoed back)
 - `POST /api/check` -> `{"godot": str, "template": str, "browser": str, "bwrap": bool, "llm_configured": bool, "meshy_configured": bool}`
 
 ### Skills & Asset Library

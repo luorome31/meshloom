@@ -1,4 +1,4 @@
-"""Shared pytest fixtures and environment isolation for 造境台 Studio tests."""
+"""Shared pytest fixtures and environment isolation for Meshloom tests."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-_IMPORT_DATA_DIR = tempfile.mkdtemp(prefix="zaojingtai-pytest-import-")
+_IMPORT_DATA_DIR = tempfile.mkdtemp(prefix="meshloom-pytest-import-")
 atexit.register(shutil.rmtree, _IMPORT_DATA_DIR, True)
 
 # Ensure module-level app creation during test collection never needs real keys

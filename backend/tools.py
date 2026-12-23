@@ -58,7 +58,7 @@ TOOL_DEFS: list[dict[str, Any]] = [
     {
         "name": "load_skill",
         "description": (
-            "加载一份造境台领域技能文档（Godot 4.4 场景搭建、GDScript、3D 素材、Meshy、游戏手感等）。"
+            "加载一份Meshloom领域技能文档（Godot 4.4 场景搭建、GDScript、3D 素材、Meshy、游戏手感等）。"
             "在编写 Godot 场景或脚本前，应先调用本工具阅读相关技能。"
         ),
         "parameters": {

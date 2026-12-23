@@ -1,5 +1,5 @@
 /* ────────────────────────────────────────────────────────────────────────────
- * 造境台 Studio — shared API & UI types (mirrors ARCHITECTURE.md backend contract)
+ * Meshloom — shared API & UI types (mirrors ARCHITECTURE.md backend contract)
  * ──────────────────────────────────────────────────────────────────────────── */
 
 export interface HealthResponse {

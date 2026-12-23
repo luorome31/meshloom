@@ -394,11 +394,11 @@ def main() -> int:
         catalog = [a for a in catalog if a["id"] in wanted]
     THUMBS_DIR.mkdir(parents=True, exist_ok=True)
 
-    cache_dir = Path(tempfile.gettempdir()) / "zaojingtai_three_cache" / f"three-{THREE_VERSION}"
+    cache_dir = Path(tempfile.gettempdir()) / "meshloom_three_cache" / f"three-{THREE_VERSION}"
     download_three(cache_dir)
 
     # Build a serve root: assets -> assets_library, three -> cached three files, index.html
-    serve_root = Path(tempfile.mkdtemp(prefix="zaojingtai_thumbs_"))
+    serve_root = Path(tempfile.mkdtemp(prefix="meshloom_thumbs_"))
     try:
         (serve_root / "assets").symlink_to(LIB_DIR, target_is_directory=True)
         (serve_root / "three").symlink_to(cache_dir, target_is_directory=True)

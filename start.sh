@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 造境台 Studio · 一键启动脚本
+# Meshloom · 一键启动脚本
 # 用法:
 #   ./start.sh                 # 生产桌面模式（Electron 自动拉起 Python sidecar）
 #   ./start.sh --dev           # 开发模式（Python sidecar + Vite + Electron）
@@ -24,7 +24,7 @@ HEALTH_URL="http://${HOST}:${PORT}/api/health"
 
 usage() {
   cat <<'EOF'
-造境台 Studio 启动器
+Meshloom 启动器
 
 用法:
   ./start.sh                 生产桌面模式（Electron + 自动启动 Python sidecar）
@@ -35,7 +35,7 @@ usage() {
 环境变量:
   STUDIO_PORT           后端端口（默认 8741）
   STUDIO_PREVIEW_PORT   预览服务端口（默认 8742）
-  STUDIO_DATA_DIR       数据目录（默认 ~/.local/share/zaojingtai-studio）
+  STUDIO_DATA_DIR       数据目录（默认 ~/.local/share/meshloom）
   STUDIO_MOCK_LLM=1     启用离线 Mock LLM
   STUDIO_MOCK_MESHY=1   启用离线 Mock Meshy
   STUDIO_NO_SANDBOX=1   以 --no-sandbox 启动 Electron（无沙箱环境）
@@ -145,7 +145,7 @@ if [[ "$MODE" == "dev" ]]; then
   exit 0
 fi
 
-echo "[start] 启动造境台 Studio 桌面端（Electron 将自动拉起 Python sidecar）"
+echo "[start] 启动Meshloom 桌面端（Electron 将自动拉起 Python sidecar）"
 cd "$DESKTOP_DIR"
 unset ELECTRON_RUN_AS_NODE
 exec pnpm start

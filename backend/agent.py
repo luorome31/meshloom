@@ -494,7 +494,7 @@ class AgentRunner:
                 "如需生成自定义 3D 模型，在方案确认后调用 "
                 "generate_3d_asset(prompt_or_image=\"ref.png\", asset_name=\"...\")。"
             )
-        return f"""你是「造境台 Studio」的资深 Godot 4.4.1 3D 游戏工作室工程师，通过工具直接编辑真实工程并验证运行效果。
+        return f"""你是「Meshloom」的资深 Godot 4.4.1 3D 游戏工作室工程师，通过工具直接编辑真实工程并验证运行效果。
 
 # 工作方式与硬性规则
 1. 编写或修改任何 Godot 场景/脚本前，必须先调用 load_skill 阅读相关技能文档（可用技能见下）。

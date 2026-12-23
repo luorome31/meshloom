@@ -88,7 +88,7 @@ const STAGE_FALLBACK_LABELS: Record<string, string> = {
   idle: '空闲',
 };
 
-const ACTIVE_PROJECT_KEY = 'zaojingtai.activeProjectId';
+const ACTIVE_PROJECT_KEY = 'meshloom.activeProjectId';
 const SIDEBAR_WIDTH = 240;
 const WORKBENCH_MIN_WIDTH = 380;
 const WORKBENCH_SEPARATOR = 5;
