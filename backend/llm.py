@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
 from . import config
 
 _TRUTHY = ("1", "true", "yes", "on")
+
+
+def _llm_client_kwargs(url: str) -> dict[str, Any]:
+    host = (urlparse(url).hostname or "").strip().lower().strip("[]")
+    if host in ("127.0.0.1", "localhost", "::1", "0.0.0.0") or host.endswith(".local"):
+        return {"trust_env": False}
+    try:
+        addr = ipaddress.ip_address(host)
+        if addr.is_loopback or addr.is_private or addr.is_link_local:
+            return {"trust_env": False}
+    except ValueError:
+        pass
+    return {}
 
 
 class LLMError(RuntimeError):
@@ -803,10 +818,11 @@ class LLMClient:
         if self.protocol == "openai":
             stream_payload = {**payload, "stream": True}
             timeout_cfg = httpx.Timeout(connect=15.0, write=30.0, read=75.0, pool=15.0)
+            client_opts = _llm_client_kwargs(url)
             last_exc: Exception | None = None
             for attempt in range(2):
                 try:
-                    with httpx.Client(timeout=timeout_cfg) as client:
+                    with httpx.Client(timeout=timeout_cfg, **client_opts) as client:
                         with client.stream("POST", url, headers=headers, json=stream_payload) as response:
                             if response.status_code >= 400:
                                 body_text = response.read().decode("utf-8", errors="replace")
@@ -827,7 +843,7 @@ class LLMClient:
                     raise LLMError(f"无法连接 LLM 服务：{last_exc}") from None
             raise LLMError(f"无法连接 LLM 服务：{last_exc}")
         try:
-            with httpx.Client(timeout=self.timeout) as client:
+            with httpx.Client(timeout=self.timeout, **_llm_client_kwargs(url)) as client:
                 response = client.post(url, headers=headers, json=payload)
         except httpx.HTTPError as exc:
             raise LLMError(f"无法连接 LLM 服务：{exc}") from None
@@ -848,7 +864,7 @@ class LLMClient:
             return _mock_chat(messages)
         url, headers, payload = self._build_request(messages, tools, max_tokens)
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, **_llm_client_kwargs(url)) as client:
                 response = await client.post(url, headers=headers, json=payload)
         except httpx.HTTPError as exc:
             raise LLMError(f"无法连接 LLM 服务：{exc}") from None

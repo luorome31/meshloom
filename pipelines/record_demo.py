@@ -482,7 +482,14 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
         page.goto(frontend_url, wait_until="networkidle")
         time.sleep(1.5)
 
-        # Verify bottom-left LLM model badge matches expected_model
+        # Verify Light Mode if expected (default: light)
+        expected_theme = str(cfg.get("expected_theme") or "light").lower()
+        is_light = bool(page.evaluate("() => document.documentElement.classList.contains('light')"))
+        print(f"[{exp_id}] Theme check (expect '{expected_theme}'): is_light={is_light}", flush=True)
+        if expected_theme == "light" and not is_light:
+            raise RuntimeError("Expected Studio UI to be in Light Mode (html.light), but got dark mode")
+
+        # Verify bottom-left LLM model badge matches expected_model (clean name without routing prefix)
         sidebar_text = page.locator("aside").inner_text()
         print(f"[{exp_id}] Sidebar model badge check (expect '{expected_model}'): found={expected_model in sidebar_text}", flush=True)
         if expected_model not in sidebar_text:

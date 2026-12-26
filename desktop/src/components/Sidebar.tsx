@@ -10,6 +10,7 @@ import {
 import type { CostInfo, ProjectSummary, SettingsResponse } from '../types';
 import {
   formatCredits,
+  formatModelDisplayName,
   formatRelativeTime,
   formatTokens,
   formatUsd,
@@ -66,7 +67,9 @@ export function Sidebar({
     ''
   ).toLowerCase();
   const isMock = llmMode === 'mock';
-  const modelName = isMock ? '模拟模式 (Mock)' : settings?.llm_model || '未配置模型';
+  const modelName = isMock
+    ? '模拟模式 (Mock)'
+    : formatModelDisplayName(settings?.llm_model) || '未配置模型';
   const tokens = cost?.llm_tokens ?? 0;
   const usd = cost?.llm_usd_est ?? 0;
   const credits = cost?.meshy_credits ?? 0;

@@ -53,6 +53,7 @@ import {
   asRecord,
   buildStateFromProject,
   formatCredits,
+  formatModelDisplayName,
   formatTokens,
   formatUsd,
   liveBlocksText,
@@ -299,7 +300,11 @@ export function App() {
         api
           .getSettings()
           .then((s) => {
-            if (!cancelled) setSettings(s);
+            if (cancelled) return;
+            setSettings(s);
+            if (s.theme === 'light' || s.theme === 'dark') {
+              setTheme(s.theme);
+            }
           })
           .catch(() => undefined);
       } catch {
@@ -1232,7 +1237,7 @@ export function App() {
     modelName:
       settings?.llm_mode === 'mock' || settings?.llm_protocol === 'mock'
         ? '模拟模式 (Mock)'
-        : settings?.llm_model || '',
+        : formatModelDisplayName(settings?.llm_model) || '',
     onOpenSettings: () => setSettingsOpen(true),
     disabled: backendOnline === false && !project,
     textareaRef: composerRef,

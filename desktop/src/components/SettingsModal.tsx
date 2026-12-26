@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import type { CheckResponse, SettingsPatch, SettingsResponse, ThemeMode } from '../types';
 import { api, errorMessage } from '../lib/api';
+import { formatModelDisplayName } from '../lib/format';
 import { cn } from '../lib/utils';
 import { btnBase, btnPrimary, btnSecondary, btnSize, inputBase } from '../lib/styles';
 
@@ -1168,7 +1169,7 @@ export function SettingsModal({
                                 value: llmIsMock
                                   ? '模拟模式 (Mock) · 无需 API Key'
                                   : check.llm_configured
-                                    ? `已配置${serverSettings?.llm_model ? ` · ${serverSettings.llm_model}` : ''}`
+                                    ? `已配置${serverSettings?.llm_model ? ` · ${formatModelDisplayName(serverSettings.llm_model)}` : ''}`
                                     : '未配置 API Key，请在「模型配置」中填写',
                                 state: llmIsMock || check.llm_configured ? 'ok' : 'warn',
                               },

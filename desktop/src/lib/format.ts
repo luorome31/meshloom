@@ -1047,3 +1047,11 @@ export function stringifyPretty(value: unknown): string {
     return String(value);
   }
 }
+
+/** Strip routing prefixes (e.g. `workbuddy-ai/deepseek-v4.1-flash`) for clean UI badges. */
+export function formatModelDisplayName(model?: string | null): string {
+  const raw = (model || '').trim();
+  if (!raw) return '';
+  const slash = raw.lastIndexOf('/');
+  return slash >= 0 && slash < raw.length - 1 ? raw.slice(slash + 1) : raw;
+}
