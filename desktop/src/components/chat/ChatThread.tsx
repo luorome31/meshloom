@@ -123,7 +123,7 @@ function AssistantBlock({
       <AssistantAvatar />
       <div className="min-w-0 flex-1 space-y-2.5">
         {tools.length > 0 ? (
-          <ToolTraceGroup steps={tools} onPreviewImage={onPreviewImage} />
+          <ToolTraceGroup steps={tools} defaultOpen={false} onPreviewImage={onPreviewImage} />
         ) : null}
         {message.text ? (
           <div className="text-[13px] leading-[1.72] text-ink/95">

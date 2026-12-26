@@ -381,19 +381,44 @@ def _wait_turn_and_approve(
     return False
 
 
-def _expand_trace_steps(page: Any, *, keywords: tuple[str, ...], max_clicks: int = 2) -> None:
-    """Safely click 1-2 collapsed ToolTraceGroup steps inside <main> without interfering with flow."""
-    clicked = 0
+def _expand_trace_steps(
+    page: Any,
+    *,
+    keywords: tuple[str, ...],
+    max_clicks: int = 2,
+    recollapse_group: bool = True,
+) -> None:
+    """Safely expand the latest ToolTraceGroup card, reveal 1-2 key steps, then optionally recollapse."""
     scope = page.locator("main").first
+    group_trigger = None
+    opened_group = False
+    try:
+        triggers = scope.locator('button[data-trace-group-trigger="true"]')
+        t_cnt = triggers.count()
+        if t_cnt > 0:
+            group_trigger = triggers.nth(t_cnt - 1)
+            state = group_trigger.get_attribute("data-state") or ""
+            if state == "closed" and group_trigger.is_visible(timeout=800):
+                group_trigger.scroll_into_view_if_needed(timeout=1500)
+                group_trigger.click(timeout=1500)
+                opened_group = True
+                time.sleep(0.9)
+    except Exception:
+        group_trigger = None
+        opened_group = False
+
+    clicked = 0
     for kw in keywords:
         if clicked >= max_clicks:
             break
         try:
-            matching = scope.locator(f'button[data-state="closed"]:has-text("{kw}")')
+            matching = scope.locator(
+                f'button[data-state="closed"]:not([data-trace-group-trigger="true"]):has-text("{kw}")'
+            )
             cnt = matching.count()
             if cnt > 0:
                 target = matching.nth(cnt - 1)
-                if target.is_visible(timeout=500):
+                if target.is_visible(timeout=600):
                     target.scroll_into_view_if_needed(timeout=1500)
                     target.click(timeout=1500)
                     clicked += 1
@@ -402,14 +427,23 @@ def _expand_trace_steps(page: Any, *, keywords: tuple[str, ...], max_clicks: int
             pass
     if clicked == 0:
         try:
-            closed_steps = scope.locator('button[data-state="closed"]')
+            closed_steps = scope.locator('button[data-state="closed"]:not([data-trace-group-trigger="true"])')
             cnt = closed_steps.count()
             if cnt > 0:
                 target = closed_steps.nth(max(0, cnt - 1))
-                if target.is_visible(timeout=500):
+                if target.is_visible(timeout=600):
                     target.scroll_into_view_if_needed(timeout=1500)
                     target.click(timeout=1500)
                     time.sleep(2.0)
+        except Exception:
+            pass
+
+    if recollapse_group and opened_group and group_trigger is not None:
+        try:
+            if (group_trigger.get_attribute("data-state") or "") == "open":
+                group_trigger.scroll_into_view_if_needed(timeout=1500)
+                group_trigger.click(timeout=1500)
+                time.sleep(0.5)
         except Exception:
             pass
 
@@ -472,7 +506,16 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
         before_projects = {p["id"] for p in (client.get(f"{backend_url}/api/projects").json() or []) if isinstance(p, dict)}
 
     exe = find_chromium()
-    launch_args = [
+    hw_launch_args = [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--use-gl=angle",
+        "--use-angle=gl-egl",
+        "--enable-webgl",
+        "--ignore-gpu-blocklist",
+        "--window-size=1280,720",
+    ]
+    sw_launch_args = [
         "--no-sandbox",
         "--disable-dev-shm-usage",
         "--use-gl=angle",
@@ -484,13 +527,44 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
     tmp_video_dir = RAW_DIR / f".tmp_{exp_id}_{int(time.time())}"
     tmp_video_dir.mkdir(parents=True, exist_ok=True)
     console_errors: list[str] = []
+    webgl_renderer = ""
 
     with sync_playwright() as pw:
-        browser = (
-            pw.chromium.launch(headless=False, executable_path=exe, args=launch_args)
-            if exe
-            else pw.chromium.launch(headless=False, args=launch_args)
-        )
+        def _launch(args: list[str]) -> Any:
+            return (
+                pw.chromium.launch(headless=False, executable_path=exe, args=args)
+                if exe
+                else pw.chromium.launch(headless=False, args=args)
+            )
+
+        # Prefer hardware-accelerated ANGLE GL-EGL (AMD/NVIDIA/Intel GPU); fall back to SwiftShader only if WebGL2 fails
+        browser = None
+        for label, cand_args in (("hw-angle-gl-egl", hw_launch_args), ("sw-swiftshader", sw_launch_args)):
+            try:
+                cand = _launch(cand_args)
+                probe_page = cand.new_page()
+                probe_page.set_content("<canvas id='c' width='64' height='64'></canvas>")
+                info = probe_page.evaluate("""() => {
+                    const c = document.getElementById('c');
+                    const gl = c.getContext('webgl2') || c.getContext('webgl');
+                    if (!gl) return {ok: false};
+                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                    return {
+                        ok: true,
+                        renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+                    };
+                }""")
+                probe_page.close()
+                if info and info.get("ok"):
+                    webgl_renderer = str(info.get("renderer") or "")
+                    print(f"[{exp_id}] WebGL backend ({label}): {webgl_renderer}", flush=True)
+                    browser = cand
+                    break
+                cand.close()
+            except Exception as exc:
+                print(f"[{exp_id}] WebGL probe ({label}) failed: {exc}", flush=True)
+        if browser is None:
+            browser = _launch(sw_launch_args)
         context = browser.new_context(
             viewport={"width": 1280, "height": 720},
             device_scale_factor=1,
@@ -739,6 +813,7 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
     record_meta = {
         "exp_id": exp_id,
         "mode": mode,
+        "webgl_renderer": webgl_renderer,
         "raw_video": str(raw_webm),
         "timeline": str(timeline_path),
         "keyframe": str(keyframe_path) if keyframe_path.is_file() else "",

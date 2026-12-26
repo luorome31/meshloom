@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible';
 import {
   BookOpen,
@@ -188,9 +188,7 @@ function ToolStep({ step, isLast, onPreviewImage }: StepRowProps) {
   );
 }
 
-export function ToolTraceGroup({ steps, defaultOpen = true, onPreviewImage }: ToolTraceGroupProps) {
-  const [open, setOpen] = useState(defaultOpen);
-
+export function ToolTraceGroup({ steps, defaultOpen, onPreviewImage }: ToolTraceGroupProps) {
   const meta = useMemo(() => {
     const running = steps.some((step) => step.status === 'running');
     const failed = steps.filter((step) => step.status === 'error').length;
@@ -198,15 +196,38 @@ export function ToolTraceGroup({ steps, defaultOpen = true, onPreviewImage }: To
     return { running, failed, totalMs };
   }, [steps]);
 
+  const [open, setOpen] = useState<boolean>(() => defaultOpen ?? meta.running);
+  const userToggledRef = useRef(false);
+  const prevRunningRef = useRef(meta.running);
+
+  useEffect(() => {
+    const wasRunning = prevRunningRef.current;
+    prevRunningRef.current = meta.running;
+    if (userToggledRef.current) return;
+    if (!wasRunning && meta.running) {
+      setOpen(true);
+    } else if (wasRunning && !meta.running) {
+      setOpen(false);
+    }
+  }, [meta.running]);
+
+  const handleOpenChange = (next: boolean) => {
+    userToggledRef.current = true;
+    setOpen(next);
+  };
+
   if (steps.length === 0) return null;
 
   return (
     <CollapsiblePrimitive.Root
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       className="rounded-xl border border-hairline bg-card/55"
     >
-      <CollapsiblePrimitive.Trigger className="group flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-hover">
+      <CollapsiblePrimitive.Trigger
+        data-trace-group-trigger="true"
+        className="group flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-hover"
+      >
         <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
           {meta.running ? (
             <PulseDotLoader size="sm" className="text-accent-soft" />
