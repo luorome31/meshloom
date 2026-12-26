@@ -94,9 +94,9 @@ def _split_deltas(text: str, size: int = 24) -> list[str]:
 
 
 def _compact_history_for_llm(
-    messages: list[dict[str, Any]], *, keep_recent: int = 10, max_old_tool_chars: int = 2400
+    messages: list[dict[str, Any]], *, keep_recent: int = 8, max_old_tool_chars: int = 1800
 ) -> list[dict[str, Any]]:
-    """Trim bulky older tool outputs so multi-turn LLM context stays lean and fast."""
+    """Trim bulky older tool outputs and old write_project_file payloads so LLM context stays lean."""
     total = len(messages)
     cutoff = max(0, total - keep_recent)
     compacted: list[dict[str, Any]] = []
@@ -109,6 +109,21 @@ def _compact_history_for_llm(
                     + f"\n... [trimmed {len(content) - max_old_tool_chars} chars of older tool output] ..."
                 )
                 compacted.append({**message, "content": trimmed})
+                continue
+        if idx < cutoff and message.get("role") == "assistant" and message.get("tool_calls"):
+            new_calls = []
+            changed = False
+            for call in message["tool_calls"]:
+                if isinstance(call, dict) and call.get("name") == "write_project_file":
+                    args = call.get("arguments")
+                    if isinstance(args, dict) and isinstance(args.get("content"), str) and len(args["content"]) > 1200:
+                        new_args = {**args, "content": f"[written {len(args['content'])} bytes to {args.get('path')}]"}
+                        new_calls.append({**call, "arguments": new_args})
+                        changed = True
+                        continue
+                new_calls.append(call)
+            if changed:
+                compacted.append({**message, "tool_calls": new_calls})
                 continue
         compacted.append(message)
     return compacted
@@ -525,7 +540,13 @@ class AgentRunner:
 2. 优先使用 search_assets 搜索内置素材库（含 CC0 精选与主题 3D 资产），再用 import_asset 导入到 res://assets/models/；尽量少用粗糙纯几何体，让游戏画面精致统一。
 3. 只有用户上传了自定义参考图或明确要求生成自定义 3D 模型时，才调用 generate_3d_asset；不要为了普通素材消耗 3D 生成点数。
 4. 当 auto_approve_plan 为 false 时：若本工程尚未完成首次构建，拿到素材列表后**优先先调用 propose_plan** 生成紧凑方案卡片并等待用户确认，确认后再导入素材与编写代码；即将调用 generate_3d_asset 生成新 3D 模型前也必须先调用 propose_plan 确认。
-5. 保持代码精简高效：将 `scripts/main.gd` 控制在 **220–340 行**，直接复用 `AssetKit`（scripts/asset_kit.gd）加载 GLB 与设置环境光照，不要 `preload` 不存在的 `.tscn`，严格使用 GDScript `func` 语法。后续增量迭代优先使用 `patch_project_file` 局部修改。每次编辑或导入文件后**必须立即调用 `build_and_verify`** 提交版本与构建验证（若报错最多自动修复 3 轮）。
+5. 保持代码精简高效：将 `scripts/main.gd` 控制在 **220–340 行**，直接复用 `AssetKit` 仅有的 5 个静态方法（无需读取 `asset_kit.gd`）：
+   - `AssetKit.load_glb(res_path: String, target_height: float = 1.6, yaw_deg: float = 0.0) -> Node3D`（自动缩放高度并将底部对齐 y=0）
+   - `AssetKit.find_animation_player(root: Node) -> AnimationPlayer`
+   - `AssetKit.play_best_anim(ap: AnimationPlayer, keywords: Array, loop: bool = true) -> String`
+   - `AssetKit.make_procedural_sfx(kind: String) -> AudioStreamWAV`（支持 `"pickup"/"jump"/"hit"/"win"/"lose"/"click"/"engine"`）
+   - `AssetKit.setup_stylized_environment(parent: Node3D, preset: String = "sunny") -> WorldEnvironment`
+   不要调用任何不存在的 `AssetKit` 方法，不要 `preload` 不存在的 `.tscn`，严格使用 GDScript `func` 语法。后续增量迭代优先使用 `patch_project_file` 局部修改。每次编辑或导入文件后**必须立即调用 `build_and_verify`** 提交版本与构建验证（若报错最多自动修复 3 轮）。
 6. 工程根目录 res:// 对应 work/ 目录。主场景 res://scenes/main.tscn 通过 Autoload `HarnessBridge` 自动在首帧打印以 "HARNESS_READY" 开头的标记，并可复用 `AssetKit`（scripts/asset_kit.gd）进行 GLB 归一化加载、骨骼动画播放、程序音效与环境灯光设置。
 7. 目标平台是 Godot 4.4.1 GL Compatibility 渲染器 + 单线程 Web 导出（导出预设名 "Web"），不要依赖外部网络资源、原生插件或 GDScript 之外的运行时。
 8. 修改文件用相对路径（如 scripts/main.gd、scenes/main.tscn），不要访问 .git 或 .godot。

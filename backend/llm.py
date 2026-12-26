@@ -795,31 +795,37 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
-        max_tokens: int = 16384,
+        max_tokens: int = 8192,
     ) -> dict[str, Any]:
         if self.protocol == "mock":
             return _mock_chat(messages)
         url, headers, payload = self._build_request(messages, tools, max_tokens)
         if self.protocol == "openai":
             stream_payload = {**payload, "stream": True}
-            try:
-                timeout_cfg = httpx.Timeout(connect=15.0, write=30.0, read=max(90.0, self.timeout), pool=15.0)
-                with httpx.Client(timeout=timeout_cfg) as client:
-                    with client.stream("POST", url, headers=headers, json=stream_payload) as response:
-                        if response.status_code >= 400:
-                            body_text = response.read().decode("utf-8", errors="replace")
-                            self._check_error(response.status_code, body_text)
-                        ctype = (response.headers.get("content-type") or "").lower()
-                        if "text/event-stream" in ctype:
-                            return _parse_openai_sse_lines(response.iter_lines())
-                        body_bytes = response.read()
+            timeout_cfg = httpx.Timeout(connect=15.0, write=30.0, read=75.0, pool=15.0)
+            last_exc: Exception | None = None
+            for attempt in range(2):
                 try:
-                    data = json.loads(body_bytes.decode("utf-8"))
-                except ValueError:
-                    raise LLMError("LLM 返回了无法解析的响应") from None
-                return self._parse(data)
-            except httpx.HTTPError as exc:
-                raise LLMError(f"无法连接 LLM 服务：{exc}") from None
+                    with httpx.Client(timeout=timeout_cfg) as client:
+                        with client.stream("POST", url, headers=headers, json=stream_payload) as response:
+                            if response.status_code >= 400:
+                                body_text = response.read().decode("utf-8", errors="replace")
+                                self._check_error(response.status_code, body_text)
+                            ctype = (response.headers.get("content-type") or "").lower()
+                            if "text/event-stream" in ctype:
+                                return _parse_openai_sse_lines(response.iter_lines())
+                            body_bytes = response.read()
+                    try:
+                        data = json.loads(body_bytes.decode("utf-8"))
+                    except ValueError:
+                        raise LLMError("LLM 返回了无法解析的响应") from None
+                    return self._parse(data)
+                except httpx.HTTPError as exc:
+                    last_exc = exc
+                    if attempt == 0:
+                        continue
+                    raise LLMError(f"无法连接 LLM 服务：{last_exc}") from None
+            raise LLMError(f"无法连接 LLM 服务：{last_exc}")
         try:
             with httpx.Client(timeout=self.timeout) as client:
                 response = client.post(url, headers=headers, json=payload)
