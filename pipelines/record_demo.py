@@ -331,23 +331,21 @@ def _wait_turn_and_approve(
     tl.mark("wait", f"{turn_label}_agent")
 
     while time.monotonic() < deadline:
-        # Check for PitchApprovalCard ("开始搭建")
+        # Check for PitchApprovalCard ("开始搭建" paired with "继续调整")
+        adjust_btn = page.locator('button:has-text("继续调整")').first
         approve_btn = page.locator('button:has-text("开始搭建")').first
         try:
-            if approve_btn.is_visible(timeout=200):
-                # Distinguish pitch card approve button vs hero submit button:
-                # Pitch card is inside chat stream when composer is hidden ("请在上方方案卡片")
-                prompt_hint = page.locator('text=请在上方方案卡片')
-                if prompt_hint.count() > 0 or not approved_once:
-                    tl.mark("realtime", f"{turn_label}_pitch_review")
-                    time.sleep(2.4)
-                    approve_btn.click()
-                    approved_once = True
-                    started_running = True
-                    print(f"[{turn_label}] Approved PitchApprovalCard", flush=True)
-                    time.sleep(0.8)
-                    tl.mark("wait", f"{turn_label}_build")
-                    continue
+            if adjust_btn.is_visible(timeout=200) and approve_btn.is_visible(timeout=200):
+                tl.mark("realtime", f"{turn_label}_pitch_review")
+                approve_btn.scroll_into_view_if_needed()
+                time.sleep(2.4)
+                approve_btn.click()
+                approved_once = True
+                started_running = True
+                print(f"[{turn_label}] Approved PitchApprovalCard", flush=True)
+                time.sleep(0.8)
+                tl.mark("wait", f"{turn_label}_build")
+                continue
         except Exception:
             pass
 
@@ -495,29 +493,35 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
         # Opening Showcase
         if mode == "library":
             tl.mark("realtime", "opening_asset_library")
+            # Dismiss any startup modal if present
+            if page.locator('[role="dialog"]').count() > 0:
+                page.keyboard.press("Escape")
+                time.sleep(0.5)
+
             lib_tab = page.locator('header button:has-text("资产库")').first
-            if lib_tab.is_visible(timeout=3000):
+            if lib_tab.is_visible(timeout=2000):
                 lib_tab.click()
             else:
                 page.locator('aside button:has-text("角色与资产库")').first.click()
-            time.sleep(1.2)
+            time.sleep(1.4)
 
             search_term = str(cfg.get("library_search") or "")
             if search_term:
                 search_box = page.locator('input[placeholder="搜索素材、标签或动画…"]').first
+                search_box.wait_for(state="visible", timeout=8000)
                 _human_type(page, search_box, search_term)
                 time.sleep(1.5)
 
             # Inspect 1-2 generated assets in the 3D viewer and orbit-drag them
             preview_count = int(cfg.get("preview_assets", 2))
             for idx in range(preview_count):
-                cards = page.locator("div.group.relative > button[type='button']")
+                cards = page.locator('button:has(img[src*="/api/assets/files/"])')
                 if cards.count() <= idx:
                     break
                 cards.nth(idx).click()
-                time.sleep(2.4)
+                time.sleep(2.6)
                 # Drag-rotate on ModelViewer3D canvas
-                canvas = page.locator("section canvas, div canvas").last
+                canvas = page.locator("canvas").last
                 try:
                     cbox = canvas.bounding_box()
                     if cbox and cbox["width"] > 80:
@@ -531,9 +535,12 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
                 except Exception:
                     pass
                 back_btn = page.locator('button:has-text("返回资产库")').first
-                if back_btn.is_visible(timeout=2000):
+                if back_btn.is_visible(timeout=3000):
                     back_btn.click()
-                    time.sleep(0.8)
+                    time.sleep(0.9)
+            if page.locator('[role="dialog"]').count() > 0:
+                page.keyboard.press("Escape")
+                time.sleep(0.5)
         else:
             # Task 2 opening: show Settings -> 环境检查 -> green Hunyuan3D 已连通 badge
             tl.mark("realtime", "opening_settings_hy3d")
