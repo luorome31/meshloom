@@ -662,14 +662,14 @@ def _mock_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
 class LLMClient:
     """Synchronous + async tool-use client for OpenAI-compatible and Anthropic APIs."""
 
-    def __init__(self, settings: dict[str, Any], timeout: float = 120.0) -> None:
+    def __init__(self, settings: dict[str, Any], timeout: float = 180.0) -> None:
         self.settings = dict(settings)
         self.timeout = timeout
         protocol = str(self.settings.get("llm_protocol") or "openai").lower()
         self.protocol = "mock" if is_mock() else protocol
 
     @classmethod
-    def from_data_dir(cls, data_dir: Any, timeout: float = 120.0) -> LLMClient:
+    def from_data_dir(cls, data_dir: Any, timeout: float = 180.0) -> LLMClient:
         return cls(config.get_settings(data_dir, redact=False), timeout=timeout)
 
     def _build_request(
@@ -704,7 +704,11 @@ class LLMClient:
         converted = _to_openai_messages(rest)
         if system_text:
             converted.insert(0, {"role": "system", "content": system_text})
-        payload = {"model": model, "messages": converted}
+        payload = {
+            "model": model,
+            "messages": converted,
+            "max_tokens": int(max_tokens),
+        }
         openai_tools = _to_openai_tools(tools)
         if openai_tools:
             payload["tools"] = openai_tools
@@ -724,7 +728,7 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
-        max_tokens: int = 4096,
+        max_tokens: int = 16384,
     ) -> dict[str, Any]:
         if self.protocol == "mock":
             return _mock_chat(messages)
@@ -745,7 +749,7 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
-        max_tokens: int = 4096,
+        max_tokens: int = 16384,
     ) -> dict[str, Any]:
         if self.protocol == "mock":
             return _mock_chat(messages)
