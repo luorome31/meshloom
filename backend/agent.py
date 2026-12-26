@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import queue
 import threading
 import time
@@ -16,6 +17,8 @@ from typing import Any
 from . import assets, config, skills
 from .llm import LLMClient, estimate_usd
 from .tools import ToolContext, execute_tool, tool_label, tool_specs
+
+_LOG = logging.getLogger("meshloom.agent")
 
 _MOCK_QA_PREFIX = "以下是最新构建的截图与验证结果"
 _MAX_HISTORY = 60
@@ -88,6 +91,27 @@ def _split_deltas(text: str, size: int = 24) -> list[str]:
     if not text:
         return []
     return [text[i : i + size] for i in range(0, len(text), size)]
+
+
+def _compact_history_for_llm(
+    messages: list[dict[str, Any]], *, keep_recent: int = 10, max_old_tool_chars: int = 2400
+) -> list[dict[str, Any]]:
+    """Trim bulky older tool outputs so multi-turn LLM context stays lean and fast."""
+    total = len(messages)
+    cutoff = max(0, total - keep_recent)
+    compacted: list[dict[str, Any]] = []
+    for idx, message in enumerate(messages):
+        if idx < cutoff and message.get("role") == "tool":
+            content = str(message.get("content") or "")
+            if len(content) > max_old_tool_chars:
+                trimmed = (
+                    content[:max_old_tool_chars]
+                    + f"\n... [trimmed {len(content) - max_old_tool_chars} chars of older tool output] ..."
+                )
+                compacted.append({**message, "content": trimmed})
+                continue
+        compacted.append(message)
+    return compacted
 
 
 def _compact_tool_data(name: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -645,12 +669,13 @@ class AgentRunner:
             self.publish(pid, {"type": "status", "stage": "thinking", "label": "思考中"})
             request_messages = [
                 {"role": "system", "content": system_prompt},
-                *_resolve_history_images(history, media_dir),
+                *_resolve_history_images(_compact_history_for_llm(history), media_dir),
             ]
             try:
                 response = client.chat(request_messages, tools=tool_specs())
             except Exception as exc:  # noqa: BLE001
                 detail = str(exc) or exc.__class__.__name__
+                _LOG.warning("LLM call failed for project %s (turn %d): %s", pid, turns, detail)
                 self.publish(pid, {"type": "error", "detail": detail})
                 state["status"] = "error"
                 state["message"] = detail

@@ -302,6 +302,73 @@ def _parse_openai(data: Any) -> dict[str, Any]:
     }
 
 
+def _parse_openai_sse_lines(lines: Any) -> dict[str, Any]:
+    """Assemble text, tool_calls, usage and stop_reason from OpenAI SSE stream lines."""
+    text_parts: list[str] = []
+    tcs_acc: dict[int, dict[str, Any]] = {}
+    usage_raw: dict[str, Any] = {}
+    stop_reason = ""
+    for raw_line in lines:
+        line = str(raw_line or "").strip()
+        if not line or not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if payload == "[DONE]":
+            break
+        try:
+            obj = json.loads(payload)
+        except ValueError:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        if isinstance(obj.get("usage"), dict):
+            usage_raw = obj["usage"]
+        choices = obj.get("choices")
+        if not isinstance(choices, list) or not choices:
+            continue
+        first = choices[0] if isinstance(choices[0], dict) else {}
+        if first.get("finish_reason"):
+            stop_reason = str(first["finish_reason"])
+        delta = first.get("delta") if isinstance(first.get("delta"), dict) else {}
+        piece = delta.get("content")
+        if isinstance(piece, str) and piece:
+            text_parts.append(piece)
+        for tc in delta.get("tool_calls") or []:
+            if not isinstance(tc, dict):
+                continue
+            idx = int(tc.get("index") or 0)
+            entry = tcs_acc.setdefault(idx, {"id": "", "name": "", "args": []})
+            if tc.get("id"):
+                entry["id"] = str(tc["id"])
+            fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+            if fn.get("name"):
+                entry["name"] += str(fn["name"])
+            if fn.get("arguments"):
+                entry["args"].append(str(fn["arguments"]))
+    tool_calls: list[dict[str, Any]] = []
+    for idx, entry in sorted(tcs_acc.items()):
+        name = entry["name"].strip()
+        if not name:
+            continue
+        tool_calls.append(
+            {
+                "id": entry["id"] or f"call_{idx + 1}",
+                "name": name,
+                "arguments": _parse_arguments("".join(entry["args"])),
+            }
+        )
+    return {
+        "text": "".join(text_parts),
+        "tool_calls": tool_calls,
+        "usage": _usage_dict(
+            usage_raw.get("prompt_tokens", usage_raw.get("input_tokens")),
+            usage_raw.get("completion_tokens", usage_raw.get("output_tokens")),
+            usage_raw.get("total_tokens"),
+        ),
+        "stop_reason": stop_reason,
+    }
+
+
 def _parse_anthropic(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise LLMError("LLM 响应格式无效")
@@ -733,6 +800,26 @@ class LLMClient:
         if self.protocol == "mock":
             return _mock_chat(messages)
         url, headers, payload = self._build_request(messages, tools, max_tokens)
+        if self.protocol == "openai":
+            stream_payload = {**payload, "stream": True}
+            try:
+                timeout_cfg = httpx.Timeout(connect=15.0, write=30.0, read=max(90.0, self.timeout), pool=15.0)
+                with httpx.Client(timeout=timeout_cfg) as client:
+                    with client.stream("POST", url, headers=headers, json=stream_payload) as response:
+                        if response.status_code >= 400:
+                            body_text = response.read().decode("utf-8", errors="replace")
+                            self._check_error(response.status_code, body_text)
+                        ctype = (response.headers.get("content-type") or "").lower()
+                        if "text/event-stream" in ctype:
+                            return _parse_openai_sse_lines(response.iter_lines())
+                        body_bytes = response.read()
+                try:
+                    data = json.loads(body_bytes.decode("utf-8"))
+                except ValueError:
+                    raise LLMError("LLM 返回了无法解析的响应") from None
+                return self._parse(data)
+            except httpx.HTTPError as exc:
+                raise LLMError(f"无法连接 LLM 服务：{exc}") from None
         try:
             with httpx.Client(timeout=self.timeout) as client:
                 response = client.post(url, headers=headers, json=payload)
