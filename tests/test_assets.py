@@ -173,3 +173,19 @@ def test_vault_rejects_invalid_uploads_and_protects_builtin_assets(tmp_path: Pat
         assets.asset_file_path(data_dir, "builtin/models/not-there.glb")
     with pytest.raises(FileNotFoundError):
         assets.asset_file_path(data_dir, "builtin/catalog.json")
+
+
+def test_list_assets_matches_theme_tags_and_multitoken_query(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    steampunk = assets.list_assets(data_dir, theme="steampunk")
+    if steampunk:
+        assert all(
+            item["theme"].lower() == "steampunk"
+            or "steampunk" in {t.lower() for t in item["tags"]}
+            for item in steampunk
+        )
+        multi = assets.list_assets(data_dir, q="steampunk prop")
+        assert len(multi) >= 1
+    # Always verify multi-token matching against built-in CC0 assets too
+    knight_hits = assets.list_assets(data_dir, q="knight character")
+    assert any(item["id"] == "knight" for item in knight_hits)

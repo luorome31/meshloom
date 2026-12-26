@@ -10,7 +10,9 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import ipaddress
 import json
+import logging
 import os
 import re
 import time
@@ -22,22 +24,210 @@ import httpx
 
 from . import config, meshy
 
+_LOG = logging.getLogger("meshloom.providers_3d")
+
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\s]+$")
+_CJK_OR_NON_ASCII_RE = re.compile(r"[^\x00-\x7F]")
 _SUCCESS_STATUSES = {"completed", "complete", "succeeded", "success", "done", "finished"}
 _FAILURE_STATUSES = {"failed", "failure", "error", "cancelled", "canceled", "timeout"}
 _POLL_INTERVAL = 0.15
+
+STUDIO_3D_PROMPT_SUFFIX = (
+    "single 3D game asset, clean silhouette, no base, isolated on pure white background, "
+    "3/4 studio view, even diffuse lighting, no cast shadow"
+)
+DEFAULT_3D_NEGATIVE_PROMPT = (
+    "background, floor, ground plane, pedestal, base, plinth, cast shadow, "
+    "cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, "
+    "watercolor brushstroke, text, watermark, multiple objects, floating debris, "
+    "thin paper-like geometry, blurry, cutaway"
+)
+_POLLUTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("cinematic lighting", re.compile(r"\bcinematic\s+lighting\b", re.I)),
+    ("dramatic lighting", re.compile(r"\bdramatic\s+lighting\b", re.I)),
+    ("dramatic shadow", re.compile(r"\bdramatic\s+shadows?\b", re.I)),
+    ("rim light", re.compile(r"\brim\s+light(?:ing)?\b", re.I)),
+    ("volumetric lighting", re.compile(r"\bvolumetric\s+(?:lighting|fog|rays?)\b", re.I)),
+    ("depth of field", re.compile(r"\bdepth\s+of\s+field\b|\bdof\b", re.I)),
+    ("bokeh", re.compile(r"\bbokeh\b", re.I)),
+    ("dark background", re.compile(r"\b(?:dark|black|night|starry|neon|city|forest|gradient)\s+background\b", re.I)),
+    ("instancing", re.compile(r"\b(?:multimesh\s+)?instancing\b", re.I)),
+    ("wind shader", re.compile(r"\b(?:vertex\s+)?wind\s+shader\b", re.I)),
+    ("alpha cutout", re.compile(r"\balpha\s+cutout\b", re.I)),
+    ("4K/8K", re.compile(r"\b(?:4k|8k|16k|uhd|hdr)\b", re.I)),
+    ("render buzzwords", re.compile(r"\b(?:unreal\s+engine(?:\s*5)?|octane\s+render|ray\s*tracing|photorealistic\s+render)\b", re.I)),
+    ("pedestal/base", re.compile(r"\b(?:on\s+a\s+)?(?:pedestal|plinth|display\s+stand|turntable\s+base)\b", re.I)),
+)
 
 
 class Provider3DError(RuntimeError):
     """Raised when any 3D provider task fails or is misconfigured."""
 
 
+def _is_local_or_private_host(host: str) -> bool:
+    clean = host.strip().lower().strip("[]")
+    if clean in ("127.0.0.1", "localhost", "::1", "0.0.0.0") or clean.endswith(".local"):
+        return True
+    try:
+        addr = ipaddress.ip_address(clean)
+    except ValueError:
+        return False
+    return bool(addr.is_private or addr.is_loopback or addr.is_link_local)
+
+
 def _client_kwargs(url: str) -> dict[str, Any]:
     host = (urlparse(url).hostname or "").lower()
-    if host in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+    if _is_local_or_private_host(host):
         return {"trust_env": False}
     return {}
+
+
+def _strip_pollution_terms(text: str) -> tuple[str, list[str]]:
+    cleaned = str(text or "").strip()
+    stripped: list[str] = []
+    for label, pattern in _POLLUTION_PATTERNS:
+        if pattern.search(cleaned):
+            stripped.append(label)
+            cleaned = pattern.sub(" ", cleaned)
+    cleaned = re.sub(r"\s*,\s*(?:,\s*)+", ", ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" ,.;:|-")
+    return cleaned, stripped
+
+
+def _rewrite_3d_prompt_with_llm(
+    raw_prompt: str, asset_name: str, settings: dict[str, Any]
+) -> str | None:
+    """Use the configured live LLM to compress/translate a noisy prompt into 20-35 clean English words."""
+    if config.llm_mode(settings) != "live":
+        return None
+    protocol = str(settings.get("llm_protocol") or "openai").strip().lower()
+    api_key = str(settings.get("llm_api_key") or "").strip()
+    model = str(settings.get("llm_model") or "").strip()
+    base_url = str(settings.get("llm_base_url") or "").strip().rstrip("/")
+    if not (api_key and model and base_url):
+        return None
+    system_prompt = (
+        "You normalize user descriptions into concise English prompts for 3D game asset generation "
+        "(Image-to-3D via T2I + Hunyuan3D-2.1). Output ONLY 15 to 32 English words describing a single "
+        "solid 3D object's shape, silhouette, materials, colors, and stylized PBR look. "
+        "NEVER include lighting, shadows, background, floor, pedestal, base, camera bokeh, shaders, or 4K/8K. "
+        "No quotes, no explanations."
+    )
+    user_prompt = f"Asset name: {asset_name}\nDescription: {raw_prompt}"
+    try:
+        with httpx.Client(timeout=httpx.Timeout(15.0, connect=6.0), **_client_kwargs(base_url)) as client:
+            if protocol == "anthropic":
+                url = base_url if base_url.endswith(("/v1/messages", "/messages")) else (
+                    f"{base_url}/messages" if base_url.endswith("/v1") else f"{base_url}/v1/messages"
+                )
+                resp = client.post(
+                    url,
+                    headers={
+                        "x-api-key": api_key,
+                        "anthropic-version": "2023-06-01",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "max_tokens": 90,
+                        "temperature": 0.2,
+                        "system": system_prompt,
+                        "messages": [{"role": "user", "content": user_prompt}],
+                    },
+                )
+                if resp.status_code >= 400:
+                    return None
+                data = resp.json()
+                parts = [
+                    str(block.get("text") or "")
+                    for block in (data.get("content") or [])
+                    if isinstance(block, dict) and block.get("type") == "text"
+                ]
+                rewritten = " ".join(parts).strip()
+            else:
+                url = base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+                resp = client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": model,
+                        "max_tokens": 90,
+                        "temperature": 0.2,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                    },
+                )
+                if resp.status_code >= 400:
+                    return None
+                data = resp.json()
+                choices = data.get("choices") or []
+                rewritten = ""
+                if choices and isinstance(choices[0], dict):
+                    msg = choices[0].get("message") or {}
+                    rewritten = str(msg.get("content") or "").strip()
+    except (httpx.HTTPError, ValueError, KeyError):
+        return None
+    rewritten = rewritten.strip(" \"'`\n\r\t")
+    if not rewritten or _CJK_OR_NON_ASCII_RE.search(rewritten):
+        return None
+    return rewritten
+
+
+def normalize_3d_prompt(
+    raw_prompt: str,
+    *,
+    asset_name: str = "",
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deterministically sanitize and standardize a text prompt for clean studio 3D generation."""
+    original = str(raw_prompt or "").strip() or str(asset_name or "stylized 3D game prop").strip()
+    cleaned, stripped_terms = _strip_pollution_terms(original)
+    rewritten_by_llm = False
+
+    has_non_ascii = bool(_CJK_OR_NON_ASCII_RE.search(cleaned))
+    word_count = len(cleaned.split())
+    if (has_non_ascii or word_count > 38) and isinstance(settings, dict):
+        candidate = _rewrite_3d_prompt_with_llm(cleaned, asset_name or "game_asset", settings)
+        if candidate:
+            cleaned, extra_stripped = _strip_pollution_terms(candidate)
+            for term in extra_stripped:
+                if term not in stripped_terms:
+                    stripped_terms.append(term)
+            rewritten_by_llm = True
+
+    if _CJK_OR_NON_ASCII_RE.search(cleaned):
+        # Fallback when offline/unconfigured LLM cannot translate CJK: enrich with clean English asset_name.
+        ascii_name = re.sub(r"[_-]+", " ", str(asset_name or "")).strip()
+        ascii_name = re.sub(r"[^\x20-\x7E]+", "", ascii_name).strip()
+        if ascii_name and ascii_name.lower() not in cleaned.lower():
+            cleaned = f"{ascii_name}, {cleaned}"
+
+    if not cleaned:
+        cleaned = re.sub(r"[_-]+", " ", str(asset_name or "stylized game prop")).strip()
+
+    lower_cleaned = cleaned.lower()
+    if "isolated on pure white background" in lower_cleaned:
+        normalized = cleaned
+    else:
+        normalized = f"{cleaned}, {STUDIO_3D_PROMPT_SUFFIX}"
+
+    _LOG.info(
+        "Normalized 3D prompt (llm=%s, stripped=%s) | before=%r | after=%r",
+        rewritten_by_llm,
+        stripped_terms,
+        original[:200],
+        normalized[:240],
+    )
+    return {
+        "original_prompt": original,
+        "normalized_prompt": normalized,
+        "negative_prompt": DEFAULT_3D_NEGATIVE_PROMPT,
+        "rewritten_by_llm": rewritten_by_llm,
+        "stripped_terms": stripped_terms,
+    }
 
 
 def _auth_headers(api_key: str) -> dict[str, str]:
@@ -199,18 +389,28 @@ def _poll_until_ready(
     deadline: float,
 ) -> tuple[bytes, Any]:
     urls = [status_url] if isinstance(status_url, str) else list(status_url)
+    consecutive_net_errs = 0
     while True:
         response: httpx.Response | None = None
+        last_exc: Exception | None = None
         for index, url in enumerate(urls):
             try:
                 response = client.get(url, headers=headers)
-            except httpx.HTTPError as exc:
-                raise Provider3DError(f"无法连接 {label} 服务：{exc}") from None
+                consecutive_net_errs = 0
+            except (httpx.HTTPError, OSError) as exc:
+                last_exc = exc
+                response = None
+                continue
             if response.status_code == 404 and index < len(urls) - 1:
                 response = None
                 continue
             break
-        assert response is not None
+        if response is None:
+            consecutive_net_errs += 1
+            if consecutive_net_errs >= 8 or time.monotonic() >= deadline:
+                raise Provider3DError(f"无法连接 {label} 服务：{last_exc}") from None
+            time.sleep(min(1.5, max(_POLL_INTERVAL, 0.5)))
+            continue
         if response.status_code >= 400:
             detail = response.text[:400].strip()
             raise Provider3DError(f"{label} 状态查询失败（{response.status_code}）：{detail}")
@@ -324,8 +524,9 @@ def _result(
     provider: str,
     task_id: str,
     mock: bool,
+    prompt_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    return {
+    out: dict[str, Any] = {
         "glb_bytes": glb_bytes,
         "credits": int(credits),
         "provider": provider,
@@ -333,6 +534,9 @@ def _result(
         "task_id": str(task_id),
         "mock": bool(mock),
     }
+    if prompt_info is not None:
+        out["prompt_info"] = prompt_info
+    return out
 
 
 def _generate_hunyuan3d(
@@ -350,19 +554,29 @@ def _generate_hunyuan3d(
     if not base_url:
         raise Provider3DError("尚未配置腾讯混元 3D 服务地址（gen3d_base_url）")
     api_key = config.gen3d_api_key(settings)
-    headers = {**_auth_headers(api_key), "Content-Type": "application/json"}
+    headers = {**_auth_headers(api_key), "Content-Type": "application/json", "Connection": "close"}
     resolved = _resolve_image_input(prompt_or_image, asset_name, media_dir)
     payload: dict[str, Any] = {
         "texture": bool(settings.get("gen3d_texture", True)),
         "type": "glb",
     }
+    prompt_info: dict[str, Any] | None = None
     if resolved["image_b64"]:
         payload["image"] = resolved["image_b64"]
     else:
-        payload["prompt"] = resolved["prompt"] or asset_name
+        prompt_info = normalize_3d_prompt(
+            resolved["prompt"] or asset_name,
+            asset_name=asset_name,
+            settings=settings,
+        )
+        payload["prompt"] = prompt_info["normalized_prompt"]
+        payload["negative_prompt"] = prompt_info["negative_prompt"]
 
     deadline = time.monotonic() + max(1.0, float(timeout))
-    client_kwargs = _client_kwargs(base_url)
+    client_kwargs = {
+        **_client_kwargs(base_url),
+        "limits": httpx.Limits(max_keepalive_connections=0, max_connections=4),
+    }
     with httpx.Client(timeout=httpx.Timeout(max(30.0, float(timeout)), connect=10.0), **client_kwargs) as client:
         task_id = ""
         if bool(settings.get("gen3d_async_mode", True)):
@@ -384,6 +598,7 @@ def _generate_hunyuan3d(
                     provider="hunyuan3d",
                     task_id="sync",
                     mock=False,
+                    prompt_info=prompt_info,
                 )
             else:
                 try:
@@ -405,6 +620,7 @@ def _generate_hunyuan3d(
                     provider="hunyuan3d",
                     task_id=task_id,
                     mock=False,
+                    prompt_info=prompt_info,
                 )
 
         # Synchronous fallback (or when async mode is disabled).
@@ -422,6 +638,7 @@ def _generate_hunyuan3d(
                 provider="hunyuan3d",
                 task_id=task_id or "sync",
                 mock=False,
+                prompt_info=prompt_info,
             )
         try:
             data = response.json()
@@ -457,6 +674,7 @@ def _generate_hunyuan3d(
             provider="hunyuan3d",
             task_id=task_id or "sync",
             mock=False,
+            prompt_info=prompt_info,
         )
 
 

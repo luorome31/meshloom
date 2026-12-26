@@ -163,13 +163,19 @@ TOOL_DEFS: list[dict[str, Any]] = [
             "调用当前配置的 3D 生成服务生成自定义 3D 模型（GLB），支持自部署腾讯混元 Hunyuan3D、"
             "Meshy v2、Tripo3D 与自定义 HTTP 3D，保存到用户素材库并自动导入工程。"
             "仅在用户上传了自定义参考图或明确要求生成自定义 3D 模型时使用，且应先用 propose_plan 确认。"
+            "传入文本提示词时，请务必输出 15–35 词的简洁英文视觉描述（单一主体、无底座/地台、明确造型材质与姿态，"
+            "严禁包含 cinematic lighting / dramatic shadow / dark background / 4K 等光影背景词）；"
+            "若用户已上传参考图，请直接传入 \"ref\" 或该图片文件名。"
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "prompt_or_image": {
                     "type": "string",
-                    "description": "文字提示词，或参考图文件名/base64 data URI（如 ref.png）",
+                    "description": (
+                        "简洁英文单主体 3D 资产视觉描述（无底座、无背景、无戏剧光影），"
+                        "或参考图标记/文件名/base64 data URI（如 ref / ref.png）"
+                    ),
                 },
                 "asset_name": {"type": "string", "description": "生成模型的英文文件名，如 hero_knight"},
             },
@@ -520,6 +526,9 @@ def _tool_generate_3d_asset(args: dict[str, Any], ctx: ToolContext) -> dict[str,
         raise ValueError("请先调用 propose_plan 让用户确认方案，再生成 3D 模型")
     raw = str(args.get("prompt_or_image") or args.get("prompt") or "").strip()
     asset_name = str(args.get("asset_name") or "custom_model").strip() or "custom_model"
+    # Resolve "ref" / reference shorthand to the user's attached reference image if present.
+    if raw in ("ref", "reference", "@ref", "ref.png", "reference.png") and ctx.reference_image:
+        raw = ctx.reference_image
     result = providers_3d.generate_3d(
         ctx.data_dir,
         ctx.project_id,
@@ -543,18 +552,21 @@ def _tool_generate_3d_asset(args: dict[str, Any], ctx: ToolContext) -> dict[str,
     )
     credits = int(result.get("credits") or 0)
     ctx.add_cost(meshy_credits=credits)
+    data: dict[str, Any] = {
+        "asset": item,
+        "imported": imported,
+        "credits_consumed": credits,
+        "provider": provider,
+        "provider_label": provider_label,
+        "task_id": result.get("task_id"),
+        "mock": bool(result.get("mock")),
+    }
+    if result.get("prompt_info"):
+        data["prompt_info"] = result["prompt_info"]
     return {
         "ok": True,
         "summary": f"生成并导入 3D 模型 {asset_name}（{provider_label}，{credits} 点）",
-        "data": {
-            "asset": item,
-            "imported": imported,
-            "credits_consumed": credits,
-            "provider": provider,
-            "provider_label": provider_label,
-            "task_id": result.get("task_id"),
-            "mock": bool(result.get("mock")),
-        },
+        "data": data,
     }
 
 

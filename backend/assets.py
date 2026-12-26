@@ -242,8 +242,10 @@ def list_assets(
     for item in items:
         if category_filter and item["category"].lower() != category_filter:
             continue
-        if theme_filter and item["theme"].lower() != theme_filter:
-            continue
+        if theme_filter:
+            tag_set = {t.lower() for t in item["tags"]}
+            if item["theme"].lower() != theme_filter and theme_filter not in tag_set:
+                continue
         if source_filter:
             if source_filter in ("builtin", "library", "cc0"):
                 if item["origin"] != "builtin":
@@ -266,7 +268,8 @@ def list_assets(
                     item["source"],
                 ]
             ).lower()
-            if query not in haystack:
+            tokens = [tok for tok in query.split() if tok]
+            if query not in haystack and not (len(tokens) > 1 and all(tok in haystack for tok in tokens)):
                 continue
         results.append(item)
     return results

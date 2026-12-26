@@ -230,7 +230,10 @@ def test_hunyuan3d_async_send_status_base64_glb(
     assert state["status_auth"] == "Bearer hy-secret"
     assert state["status_uid"] == "uid-123"
     assert state["status_calls"] >= 2
-    assert state["payload"]["prompt"] == "一只骑士雕像"
+    assert "knight statue" in state["payload"]["prompt"].lower()
+    assert "isolated on pure white background" in state["payload"]["prompt"].lower()
+    assert "cinematic lighting" in state["payload"]["negative_prompt"].lower()
+    assert result["prompt_info"]["original_prompt"] == "一只骑士雕像"
     assert state["payload"]["texture"] is False
     assert state["payload"]["type"] == "glb"
 
@@ -625,3 +628,73 @@ def test_agent_propose_plan_attaches_provider_and_zeroes_self_hosted_credits(
     assert card["provider_3d"] == "hunyuan3d"
     assert card["provider_3d_label"] == "腾讯混元 3D（自部署）"
     assert card["estimated_credits"] == 0
+
+
+def test_private_ip_bypasses_env_proxy() -> None:
+    assert providers_3d._client_kwargs("http://10.0.16.31:8081") == {"trust_env": False}
+    assert providers_3d._client_kwargs("http://192.168.1.20:8081") == {"trust_env": False}
+    assert providers_3d._client_kwargs("http://172.16.0.5:8081") == {"trust_env": False}
+    assert providers_3d._client_kwargs("http://127.0.0.1:8081") == {"trust_env": False}
+    assert providers_3d._client_kwargs("https://api.meshy.ai/openapi/v2") == {}
+
+
+def test_normalize_3d_prompt_strips_pollution_and_rewrites_via_llm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = (
+        "stylized brass steam dragon boss, dramatic shadow, cinematic lighting, "
+        "depth of field, dark background, wind shader, 8K, on a pedestal"
+    )
+    info = providers_3d.normalize_3d_prompt(raw, asset_name="steam_dragon")
+    norm = info["normalized_prompt"]
+    assert "cinematic lighting" not in norm.lower()
+    assert "dramatic shadow" not in norm.lower()
+    assert "depth of field" not in norm.lower()
+    assert "dark background" not in norm.lower()
+    assert "wind shader" not in norm.lower()
+    assert "8k" not in norm.lower()
+    assert "pedestal" not in norm.lower()
+    assert "isolated on pure white background" in norm.lower()
+    assert "no cast shadow" in norm.lower()
+    assert info["negative_prompt"] == providers_3d.DEFAULT_3D_NEGATIVE_PROMPT
+    assert info["rewritten_by_llm"] is False
+    assert len(info["stripped_terms"]) >= 5
+
+    # Verify live LLM rewrite path for Chinese prompts
+    llm_app = FastAPI()
+    captured: dict[str, Any] = {}
+
+    @llm_app.post("/v1/chat/completions")
+    async def chat_completions(request: Request) -> dict[str, Any]:
+        captured["body"] = await request.json()
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": (
+                            "ornate brass clockwork dragon boss with glowing amber core, "
+                            "stylized PBR armor plates, bold silhouette, dramatic shadow"
+                        )
+                    }
+                }
+            ]
+        }
+
+    with _serve(llm_app) as llm_base:
+        monkeypatch.delenv("STUDIO_MOCK_LLM", raising=False)
+        live_settings = {
+            "llm_protocol": "openai",
+            "llm_base_url": f"{llm_base}/v1",
+            "llm_api_key": "test-key",
+            "llm_model": "deepseek-chat",
+        }
+        zh_info = providers_3d.normalize_3d_prompt(
+            "一个霸气的蒸汽朋克黄铜发条巨龙 Boss，带琥珀核心",
+            asset_name="clockwork_dragon",
+            settings=live_settings,
+        )
+    assert zh_info["rewritten_by_llm"] is True
+    assert "clockwork dragon" in zh_info["normalized_prompt"].lower()
+    assert "dramatic shadow" not in zh_info["normalized_prompt"].lower()
+    assert "isolated on pure white background" in zh_info["normalized_prompt"].lower()
+    assert captured["body"]["model"] == "deepseek-chat"
