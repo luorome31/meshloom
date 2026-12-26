@@ -128,6 +128,8 @@ def _to_openai_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
             text = str(message.get("content") or "")
             tool_calls = message.get("tool_calls") or []
             item: dict[str, Any] = {"role": "assistant", "content": text}
+            if message.get("reasoning_content"):
+                item["reasoning_content"] = str(message["reasoning_content"])
             if tool_calls:
                 item["tool_calls"] = [
                     {
@@ -305,7 +307,7 @@ def _parse_openai(data: Any) -> dict[str, Any]:
             }
         )
     usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
-    return {
+    out: dict[str, Any] = {
         "text": text,
         "tool_calls": tool_calls,
         "usage": _usage_dict(
@@ -315,11 +317,15 @@ def _parse_openai(data: Any) -> dict[str, Any]:
         ),
         "stop_reason": str(first.get("finish_reason") or ""),
     }
+    if message.get("reasoning_content"):
+        out["reasoning_content"] = str(message["reasoning_content"])
+    return out
 
 
 def _parse_openai_sse_lines(lines: Any) -> dict[str, Any]:
-    """Assemble text, tool_calls, usage and stop_reason from OpenAI SSE stream lines."""
+    """Assemble text, reasoning_content, tool_calls, usage and stop_reason from OpenAI SSE stream lines."""
     text_parts: list[str] = []
+    reasoning_parts: list[str] = []
     tcs_acc: dict[int, dict[str, Any]] = {}
     usage_raw: dict[str, Any] = {}
     stop_reason = ""
@@ -345,6 +351,9 @@ def _parse_openai_sse_lines(lines: Any) -> dict[str, Any]:
         if first.get("finish_reason"):
             stop_reason = str(first["finish_reason"])
         delta = first.get("delta") if isinstance(first.get("delta"), dict) else {}
+        r_piece = delta.get("reasoning_content")
+        if isinstance(r_piece, str) and r_piece:
+            reasoning_parts.append(r_piece)
         piece = delta.get("content")
         if isinstance(piece, str) and piece:
             text_parts.append(piece)
@@ -372,7 +381,7 @@ def _parse_openai_sse_lines(lines: Any) -> dict[str, Any]:
                 "arguments": _parse_arguments("".join(entry["args"])),
             }
         )
-    return {
+    out: dict[str, Any] = {
         "text": "".join(text_parts),
         "tool_calls": tool_calls,
         "usage": _usage_dict(
@@ -382,6 +391,9 @@ def _parse_openai_sse_lines(lines: Any) -> dict[str, Any]:
         ),
         "stop_reason": stop_reason,
     }
+    if reasoning_parts:
+        out["reasoning_content"] = "".join(reasoning_parts)
+    return out
 
 
 def _parse_anthropic(data: Any) -> dict[str, Any]:
@@ -810,7 +822,7 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
-        max_tokens: int = 8192,
+        max_tokens: int = 32768,
     ) -> dict[str, Any]:
         if self.protocol == "mock":
             return _mock_chat(messages)

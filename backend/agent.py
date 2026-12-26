@@ -110,20 +110,23 @@ def _compact_history_for_llm(
                 )
                 compacted.append({**message, "content": trimmed})
                 continue
-        if idx < cutoff and message.get("role") == "assistant" and message.get("tool_calls"):
-            new_calls = []
-            changed = False
-            for call in message["tool_calls"]:
-                if isinstance(call, dict) and call.get("name") == "write_project_file":
-                    args = call.get("arguments")
-                    if isinstance(args, dict) and isinstance(args.get("content"), str) and len(args["content"]) > 1200:
-                        new_args = {**args, "content": f"[written {len(args['content'])} bytes to {args.get('path')}]"}
-                        new_calls.append({**call, "arguments": new_args})
-                        changed = True
-                        continue
-                new_calls.append(call)
+        if idx < cutoff and message.get("role") == "assistant" and (message.get("tool_calls") or message.get("reasoning_content")):
+            new_msg = {k: v for k, v in message.items() if k != "reasoning_content"}
+            changed = "reasoning_content" in message
+            if message.get("tool_calls"):
+                new_calls = []
+                for call in message["tool_calls"]:
+                    if isinstance(call, dict) and call.get("name") == "write_project_file":
+                        args = call.get("arguments")
+                        if isinstance(args, dict) and isinstance(args.get("content"), str) and len(args["content"]) > 1200:
+                            new_args = {**args, "content": f"[written {len(args['content'])} bytes to {args.get('path')}]"}
+                            new_calls.append({**call, "arguments": new_args})
+                            changed = True
+                            continue
+                    new_calls.append(call)
+                new_msg["tool_calls"] = new_calls
             if changed:
-                compacted.append({**message, "tool_calls": new_calls})
+                compacted.append(new_msg)
                 continue
         compacted.append(message)
     return compacted
@@ -767,9 +770,14 @@ class AgentRunner:
                         "arguments": raw_args,
                     }
                 )
-            history.append(
-                {"role": "assistant", "content": text, "tool_calls": normalized_calls}
-            )
+            assistant_entry: dict[str, Any] = {
+                "role": "assistant",
+                "content": text,
+                "tool_calls": normalized_calls,
+            }
+            if response.get("reasoning_content"):
+                assistant_entry["reasoning_content"] = str(response["reasoning_content"])
+            history.append(assistant_entry)
             stop_after_tools = False
             for call in normalized_calls:
                 if run.cancel.is_set():
