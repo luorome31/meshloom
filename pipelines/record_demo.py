@@ -381,20 +381,47 @@ def _wait_turn_and_approve(
     return False
 
 
+def _expand_trace_steps(page: Any, *, keywords: tuple[str, ...], max_clicks: int = 2) -> None:
+    """Safely click 1-2 collapsed ToolTraceGroup steps inside <main> without interfering with flow."""
+    clicked = 0
+    scope = page.locator("main").first
+    for kw in keywords:
+        if clicked >= max_clicks:
+            break
+        try:
+            matching = scope.locator(f'button[data-state="closed"]:has-text("{kw}")')
+            cnt = matching.count()
+            if cnt > 0:
+                target = matching.nth(cnt - 1)
+                if target.is_visible(timeout=500):
+                    target.scroll_into_view_if_needed(timeout=1500)
+                    target.click(timeout=1500)
+                    clicked += 1
+                    time.sleep(2.2)
+        except Exception:
+            pass
+    if clicked == 0:
+        try:
+            closed_steps = scope.locator('button[data-state="closed"]')
+            cnt = closed_steps.count()
+            if cnt > 0:
+                target = closed_steps.nth(max(0, cnt - 1))
+                if target.is_visible(timeout=500):
+                    target.scroll_into_view_if_needed(timeout=1500)
+                    target.click(timeout=1500)
+                    time.sleep(2.0)
+        except Exception:
+            pass
+
+
 def _inspect_tool_trace_and_diff(page: Any, tl: TimelineRecorder, label_prefix: str) -> None:
-    """Briefly expand a ToolTraceGroup step and show Git Diff + Version History at 1x."""
+    """Expand ToolTraceGroup steps (visual QA screenshot + code edit/3D gen) and show Git Diff + History at 1x."""
     tl.mark("realtime", f"{label_prefix}_trace_and_diff")
-    # Expand the last closed ToolTrace step if visible
-    try:
-        closed_steps = page.locator('button[data-state="closed"]')
-        cnt = closed_steps.count()
-        if cnt > 0:
-            target = closed_steps.nth(max(0, cnt - 2))
-            target.scroll_into_view_if_needed()
-            target.click()
-            time.sleep(1.8)
-    except Exception:
-        pass
+    _expand_trace_steps(
+        page,
+        keywords=("生成 3D 模型", "构建并验证", "编辑文件", "写入文件"),
+        max_clicks=2,
+    )
 
     # Switch to 工程文件 -> 差异 (Git Diff)
     try:
@@ -647,6 +674,15 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
                     time.sleep(1.2)
                 except Exception as exc:
                     print(f"[{exp_id}] vault showcase warn: {exc}", flush=True)
+
+            # Optionally expand 1-2 trace steps on intermediate turns (e.g., visual QA screenshot or live 3D gen)
+            if turn.get("show_trace") and not turn.get("show_diff"):
+                tl.mark("realtime", f"{t_label}_expand_trace")
+                _expand_trace_steps(
+                    page,
+                    keywords=("生成 3D 模型", "构建并验证", "编辑文件"),
+                    max_clicks=int(turn.get("trace_clicks", 2)),
+                )
 
             # On final turn, briefly show ToolTrace + Git Diff + Version History BEFORE final gameplay
             if turn.get("show_diff"):

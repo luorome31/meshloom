@@ -549,7 +549,7 @@ class AgentRunner:
    - `AssetKit.play_best_anim(ap: AnimationPlayer, keywords: Array, loop: bool = true) -> String`
    - `AssetKit.make_procedural_sfx(kind: String) -> AudioStreamWAV`（支持 `"pickup"/"jump"/"hit"/"win"/"lose"/"click"/"engine"`）
    - `AssetKit.setup_stylized_environment(parent: Node3D, preset: String = "sunny") -> WorldEnvironment`
-   不要调用任何不存在的 `AssetKit` 方法，不要 `preload` 不存在的 `.tscn`，严格使用 GDScript `func` 语法。后续增量迭代优先使用 `patch_project_file` 局部修改。每次编辑或导入文件后**必须立即调用 `build_and_verify`** 提交版本与构建验证（若报错最多自动修复 3 轮）。
+   不要调用任何不存在的 `AssetKit` 方法，不要 `preload` 不存在的 `.tscn`，严格使用 GDScript `func` 语法。后续增量迭代优先使用 `patch_project_file` 局部修改。每次编辑或导入文件后**必须立即调用 `build_and_verify`** 提交版本与构建验证（若报错最多自动修复 3 轮；一旦 `build_and_verify` 返回 `ok=true` 且截图主体清晰可见，最多再做 1 次视觉微调即可直接回复用户结束本轮，切勿反复重建）。
 6. 工程根目录 res:// 对应 work/ 目录。主场景 res://scenes/main.tscn 通过 Autoload `HarnessBridge` 自动在首帧打印以 "HARNESS_READY" 开头的标记，并可复用 `AssetKit`（scripts/asset_kit.gd）进行 GLB 归一化加载、骨骼动画播放、程序音效与环境灯光设置。
 7. 目标平台是 Godot 4.4.1 GL Compatibility 渲染器 + 单线程 Web 导出（导出预设名 "Web"），不要依赖外部网络资源、原生插件或 GDScript 之外的运行时。
 8. 修改文件用相对路径（如 scripts/main.gd、scenes/main.tscn），不要访问 .git 或 .godot。
@@ -673,6 +673,7 @@ class AgentRunner:
         )
         system_prompt = self._build_system_prompt(pid, record, settings)
         consecutive_build_failures = 0
+        successful_builds_this_turn = 0
         did_edit_or_import = False
         did_build = False
         continuation_nudges = 0
@@ -870,6 +871,7 @@ class AgentRunner:
                 if name == "build_and_verify":
                     if ok:
                         consecutive_build_failures = 0
+                        successful_builds_this_turn += 1
                     else:
                         consecutive_build_failures += 1
                         if consecutive_build_failures > _MAX_FIX_ROUNDS:
@@ -905,11 +907,17 @@ class AgentRunner:
                                 "preview_url",
                             )
                         }
+                        finish_hint = (
+                            "\n本轮已完成视觉自检与微调且构建零报错，请直接向用户简洁总结本轮改动与试玩方式，不要再继续调用工具重建。"
+                            if (ok and successful_builds_this_turn >= 2)
+                            else ""
+                        )
                         history.append(
                             {
                                 "role": "user",
                                 "content": f"{_MOCK_QA_PREFIX}\n构建结果："
-                                + json.dumps(qa_summary, ensure_ascii=False),
+                                + json.dumps(qa_summary, ensure_ascii=False)
+                                + finish_hint,
                                 "images": [{"media": Path(shot_path).name}],
                             }
                         )
