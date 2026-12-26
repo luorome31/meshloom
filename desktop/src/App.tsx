@@ -493,13 +493,30 @@ export function App() {
         case 'pitch_card': {
           const card = normalizePitchCard(ev);
           if (!card) break;
+          const formalTitle =
+            card.title && card.title.trim() && card.title.trim() !== '新游戏方案'
+              ? card.title.trim().slice(0, 80)
+              : null;
           setLive((prev) => ({
             ...prev,
             blocks: [...prev.blocks, { kind: 'pitch', id: nid('blk'), card }],
             stage: card.requires_approval ? '等待你确认方案…' : prev.stage,
           }));
-          if (card.requires_approval) {
-            setProject((prev) => (prev && prev.id === pid ? { ...prev, pending_approval: card } : prev));
+          if (card.requires_approval || formalTitle) {
+            setProject((prev) =>
+              prev && prev.id === pid
+                ? {
+                    ...prev,
+                    ...(formalTitle ? { title: formalTitle } : {}),
+                    ...(card.requires_approval ? { pending_approval: card } : {}),
+                  }
+                : prev,
+            );
+          }
+          if (formalTitle) {
+            setProjects((prev) =>
+              prev.map((item) => (item.id === pid ? { ...item, title: formalTitle } : item)),
+            );
           }
           break;
         }
@@ -532,6 +549,7 @@ export function App() {
           setRefreshKey((key) => key + 1);
           window.setTimeout(() => {
             void refreshProjectRef.current(pid, { silent: true });
+            void loadProjectsRef.current();
           }, 320);
           break;
         }

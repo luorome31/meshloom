@@ -6,6 +6,7 @@ import base64
 import json
 import logging
 import queue
+import re
 import threading
 import time
 import uuid
@@ -24,6 +25,56 @@ _MOCK_QA_PREFIX = "以下是最新构建的截图与验证结果"
 _MAX_HISTORY = 60
 _MAX_TURNS = 24
 _MAX_FIX_ROUNDS = 3
+_DEFAULT_GODOT_NAMES = {
+    "3d game",
+    "meshloom project",
+    "meshloom",
+    "new game project",
+    "未命名项目",
+    "新游戏方案",
+}
+_GODOT_CONFIG_NAME_RE = re.compile(r'^\s*config/name\s*=\s*"([^"\r\n]+)"', re.MULTILINE)
+
+
+def _extract_godot_project_name(work_dir: Path) -> str | None:
+    """Return non-default config/name from project.godot, or None."""
+    godot_file = work_dir / "project.godot"
+    if not godot_file.is_file():
+        return None
+    try:
+        text = godot_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = _GODOT_CONFIG_NAME_RE.search(text)
+    if not match:
+        return None
+    clean = " ".join(match.group(1).split()).strip()[:80]
+    if not clean or clean.lower() in _DEFAULT_GODOT_NAMES:
+        return None
+    return clean
+
+
+def _sync_project_title(
+    store: Any,
+    pid: str,
+    candidate: str,
+    *,
+    force: bool = False,
+) -> str | None:
+    """Persist a formal game title onto the project record (truncated to 80 chars)."""
+    clean = " ".join(str(candidate or "").split()).strip()[:80]
+    if not clean or clean.lower() in _DEFAULT_GODOT_NAMES:
+        return None
+    try:
+        record = store.get_record(pid)
+    except Exception:
+        return None
+    if not force and record.get("title_synced"):
+        return None
+    if record.get("title") == clean and record.get("title_synced"):
+        return clean
+    store.update_fields(pid, title=clean, title_synced=True)
+    return clean
 
 
 class AgentBusyError(RuntimeError):
@@ -846,6 +897,7 @@ class AgentRunner:
                 self.publish(pid, end_event)
 
                 if name == "propose_plan" and data.get("title"):
+                    _sync_project_title(self.store, pid, str(data.get("title")), force=True)
                     state["pitch_card"] = {
                         "title": data.get("title"),
                         "pitch": data.get("pitch"),
@@ -859,6 +911,14 @@ class AgentRunner:
                         "approved": data.get("approved"),
                         "selected_flavor": data.get("selected_flavor"),
                     }
+                if (
+                    ok
+                    and name in ("write_project_file", "patch_project_file")
+                    and str(args.get("path") or "").strip() == "project.godot"
+                ):
+                    godot_name = _extract_godot_project_name(self.store.work_dir(pid))
+                    if godot_name:
+                        _sync_project_title(self.store, pid, godot_name, force=False)
                 if data.get("cancelled") or run.cancel.is_set():
                     if data.get("cancelled") and not run.cancel.is_set():
                         state["status"] = "completed"

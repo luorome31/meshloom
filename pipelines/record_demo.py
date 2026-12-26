@@ -228,11 +228,11 @@ def _human_type(page: Any, locator: Any, text: str) -> None:
     locator.click()
     time.sleep(0.25)
     # Type in natural short chunks so 1x playback looks realistic yet crisp
-    chunk_size = 6
+    chunk_size = 10
     for i in range(0, len(text), chunk_size):
         page.keyboard.insert_text(text[i : i + chunk_size])
-        time.sleep(0.08)
-    time.sleep(0.35)
+        time.sleep(0.06)
+    time.sleep(0.3)
 
 
 def _play_godot_stage(

@@ -851,3 +851,50 @@ def test_mock_llm_keyword_extraction_assets_and_reference_image() -> None:
         call for call in reference["tool_calls"] if call["name"] == "propose_plan"
     )
     assert reference_plan["arguments"]["hero"] == "参考图 → Meshy 3D"
+
+
+def test_project_title_sync_from_propose_plan_and_godot_config(
+    studio_server: SimpleNamespace,
+) -> None:
+    from backend.agent import _extract_godot_project_name, _sync_project_title
+
+    s = studio_server
+    # 1. End-to-end: propose_plan updates truncated prompt title to formal game title
+    pid = _create_project(s, "请帮我搭建一个骑士探索古堡并收集圣杯的 3D 游戏…")["id"]
+    _start_chat(s, pid, "做一个骑士冒险游戏")
+    first_events = _read_sse(s.client, pid, stop_types="pitch_card")
+    pitch = next(event for event in first_events if event["type"] == "pitch_card")
+    s.client.post(f"/api/projects/{pid}/approve", json={"approved": True})
+    _read_sse(s.client, pid, stop_types="run_done")
+
+    refreshed = s.client.get(f"/api/projects/{pid}").json()
+    assert refreshed["title"] == pitch["title"][:80]
+    assert refreshed["title"] != "请帮我搭建一个骑士探索古堡并收集圣杯的 3D 游戏…"
+
+    # 2. project.godot config/name ignores default placeholders and syncs formal names
+    from backend.projects import ProjectStore
+
+    store = ProjectStore(s.data_dir)
+    pid2 = _create_project(s, "原始提示词截断标题")["id"]
+    work_dir = store.work_dir(pid2)
+    (work_dir / "project.godot").write_text(
+        'config_version=5\n\n[application]\nconfig/name="Meshloom Project"\n',
+        encoding="utf-8",
+    )
+    assert _extract_godot_project_name(work_dir) is None
+
+    (work_dir / "project.godot").write_text(
+        'config_version=5\n\n[application]\nconfig/name="星际跃迁前哨站"\n',
+        encoding="utf-8",
+    )
+    extracted = _extract_godot_project_name(work_dir)
+    assert extracted == "星际跃迁前哨站"
+    assert _sync_project_title(store, pid2, extracted, force=False) == "星际跃迁前哨站"
+    assert store.get_record(pid2)["title"] == "星际跃迁前哨站"
+
+    # Non-forced sync does not overwrite an already-synced formal title
+    assert _sync_project_title(store, pid2, "另一个名字", force=False) is None
+    assert store.get_record(pid2)["title"] == "星际跃迁前哨站"
+    # Forced sync (e.g., from propose_plan) updates and truncates to 80 chars
+    long_title = "星" * 100
+    assert len(_sync_project_title(store, pid2, long_title, force=True) or "") == 80
