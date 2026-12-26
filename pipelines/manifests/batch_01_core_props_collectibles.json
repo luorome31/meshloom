@@ -1,0 +1,1086 @@
+{
+  "schema_version": "1.0.0",
+  "batch_id": "batch_01_core_props_collectibles",
+  "title": "Batch 01 · 核心静态道具与收集物（8 主题并行 · Tier 1 优先批）",
+  "description": "每主题包含 1 个核心静态道具 + 2 个强轮廓收集物（共 24 项，全为 Tier 1 高成功率资产），最适合首批跑通 Hunyuan3D-2.1 画风一致性并直接入库。",
+  "target_model": "Tencent Hunyuan3D-2.1",
+  "recommended_workflow": {
+    "primary": "t2i_then_i23d",
+    "primary_notes": "Hunyuan3D-2.1 (DiT-v2-1 + Paint-v2-1 PBR) performs most consistently via 2D Text-to-Image (Flux / HunyuanDiT using `t2i_prompt` + `negative_prompt`) -> Image-to-3D (`image` base64 to api_server.py).",
+    "fallback": "direct_t23d",
+    "fallback_notes": "When calling a Text-to-3D gateway or Meshloom's Hunyuan3D `/send` or `/generate` endpoint directly with text, pass `prompt` + `hunyuan3d_params`.",
+    "pbr_delighting_rule": "Never include cinematic lighting, dramatic shadows, depth of field, or engine shader jargon (instancing, wind shader, alpha cutout) in prompts; keep albedo clean for Hunyuan3D-Paint-v2-1 PBR maps."
+  },
+  "hunyuan3d_2_1_defaults": {
+    "endpoint_async": "/send",
+    "endpoint_status": "/status/{task_id}",
+    "endpoint_sync": "/generate",
+    "type": "glb",
+    "texture": true,
+    "remove_background": true,
+    "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway"
+  },
+  "themes": {
+    "medieval_fantasy": {
+      "zh_name": "中世纪奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, hand-painted PBR, bold silhouette",
+      "theme_anchor": "medieval fantasy, weathered oak, forged iron, warm gold",
+      "tags_zh": [
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    "dark_fantasy": {
+      "zh_name": "暗黑奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "dark stylized 3D game asset, weathered PBR, sharp silhouette",
+      "theme_anchor": "dark gothic fantasy, tarnished iron, obsidian, crimson",
+      "tags_zh": [
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    "sci_fi": {
+      "zh_name": "太空科幻",
+      "catalog_theme": "sci-fi",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, clean panel lines, PBR",
+      "theme_anchor": "sci-fi outpost, matte white ceramic, gunmetal, cyan",
+      "tags_zh": [
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    "cyberpunk": {
+      "zh_name": "赛博朋克",
+      "catalog_theme": "city",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, worn metallic PBR",
+      "theme_anchor": "cyberpunk city, dark carbon, chrome, magenta and cyan",
+      "tags_zh": [
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    "steampunk": {
+      "zh_name": "蒸汽朋克",
+      "catalog_theme": "adventure",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, ornate mechanical PBR, bold silhouette",
+      "theme_anchor": "victorian steampunk, polished brass, riveted copper, leather",
+      "tags_zh": [
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    "solarpunk": {
+      "zh_name": "太阳朋克",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, clean bright PBR, smooth silhouette",
+      "theme_anchor": "solarpunk eco-city, white plaster, warm bamboo, copper",
+      "tags_zh": [
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    "cozy_pastoral": {
+      "zh_name": "治愈田园",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "cozy stylized 3D game asset, soft hand-painted matte PBR",
+      "theme_anchor": "storybook pastoral, warm terracotta, pine wood, sage",
+      "tags_zh": [
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    "chibi_party": {
+      "zh_name": "Q版潮玩派对",
+      "catalog_theme": "arcade",
+      "style_tier": "tier1_highest",
+      "style_anchor": "chibi vinyl toy 3D asset, rounded smooth matte PVC",
+      "theme_anchor": "blind box arcade party, candy pastel palette, chunky forms",
+      "tags_zh": [
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  },
+  "summary": {
+    "asset_count": 24,
+    "theme_count": 8,
+    "themes_covered": [
+      "medieval_fantasy",
+      "dark_fantasy",
+      "sci_fi",
+      "cyberpunk",
+      "steampunk",
+      "solarpunk",
+      "cozy_pastoral",
+      "chibi_party"
+    ],
+    "asset_types_covered": [
+      "collectible",
+      "static_prop"
+    ],
+    "tier_counts": {
+      "tier1_ready": 24,
+      "tier2_postprocess": 0,
+      "tier3_split_or_align": 0
+    }
+  },
+  "assets": [
+    {
+      "id": "mf_prop_oak_barrel",
+      "name": "Iron-Banded Oak Barrel",
+      "zh_name": "铁箍橡木桶",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "sturdy iron-banded oak tavern barrel with brass spigot, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "sturdy iron-banded oak tavern barrel with brass spigot, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1007
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "铁箍橡木桶",
+        "iron-banded oak barrel",
+        "medieval_fantasy",
+        "static_prop",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_col_royal_chalice",
+      "name": "Royal Gold Chalice",
+      "zh_name": "皇家宝石圣杯",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "ornate royal gold chalice goblet inlaid with ruby gems, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "ornate royal gold chalice goblet inlaid with ruby gems, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1010
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "皇家宝石圣杯",
+        "royal gold chalice",
+        "medieval_fantasy",
+        "collectible",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_col_health_potion",
+      "name": "Ruby Health Potion",
+      "zh_name": "红宝石生命药水",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "faceted crystal red potion flask with brass cork stopper, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "faceted crystal red potion flask with brass cork stopper, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1011
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "红宝石生命药水",
+        "ruby health potion",
+        "medieval_fantasy",
+        "collectible",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "df_prop_iron_lantern_post",
+      "name": "Cemetery Iron Lantern",
+      "zh_name": "墓园锻铁提灯柱",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy wrought-iron gothic lantern post with metal cage, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "heavy wrought-iron gothic lantern post with metal cage, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1019
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "墓园锻铁提灯柱",
+        "cemetery iron lantern",
+        "dark_fantasy",
+        "static_prop",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_col_soul_reliquary",
+      "name": "Crimson Soul Reliquary",
+      "zh_name": "猩红灵魂圣匣",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "ornate tarnished silver reliquary orb enclosing a glowing crimson crystal, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "ornate tarnished silver reliquary orb enclosing a glowing crimson crystal, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1022
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "猩红灵魂圣匣",
+        "crimson soul reliquary",
+        "dark_fantasy",
+        "collectible",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_col_skeleton_key",
+      "name": "Cursed Skeleton Key",
+      "zh_name": "诅咒骸骨钥匙",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "intricate antique bronze skeleton key with gothic skull bow, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "intricate antique bronze skeleton key with gothic skull bow, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1023
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "诅咒骸骨钥匙",
+        "cursed skeleton key",
+        "dark_fantasy",
+        "collectible",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "sf_prop_cargo_crate",
+      "name": "Orbital Cargo Crate",
+      "zh_name": "轨道工业补给箱",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy chamfered alloy supply crate with orange warning stripes, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "heavy chamfered alloy supply crate with orange warning stripes, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1031
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "轨道工业补给箱",
+        "orbital cargo crate",
+        "sci_fi",
+        "static_prop",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_col_fusion_cell",
+      "name": "Plasma Fusion Cell",
+      "zh_name": "等离子能量核",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "cylindrical metal plasma battery cell with glowing cyan coil rings, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "cylindrical metal plasma battery cell with glowing cyan coil rings, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1034
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "等离子能量核",
+        "plasma fusion cell",
+        "sci_fi",
+        "collectible",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_col_holo_datacube",
+      "name": "Holo Data Cube",
+      "zh_name": "全息数据魔方",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "faceted gunmetal data storage cube with illuminated orange circuits, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "faceted gunmetal data storage cube with illuminated orange circuits, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1035
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "全息数据魔方",
+        "holo data cube",
+        "sci_fi",
+        "collectible",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "cp_prop_vending_machine",
+      "name": "Retro-Cyber Vending Machine",
+      "zh_name": "赛博霓虹贩卖机",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "bulky futuristic street vending machine with glowing display panels, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "bulky futuristic street vending machine with glowing display panels, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1043
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "赛博霓虹贩卖机",
+        "retro-cyber vending machine",
+        "cyberpunk",
+        "static_prop",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_col_neural_shard",
+      "name": "Neural Memory Shard",
+      "zh_name": "神经芯片存储卡",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "thick gold-contact cybernetic memory cartridge in carbon shell, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "thick gold-contact cybernetic memory cartridge in carbon shell, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1046
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "神经芯片存储卡",
+        "neural memory shard",
+        "cyberpunk",
+        "collectible",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_col_synth_canister",
+      "name": "Synth Energy Canister",
+      "zh_name": "合成强化药剂罐",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "sleek chrome stimulant canister with glowing magenta pressure gauge, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "sleek chrome stimulant canister with glowing magenta pressure gauge, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1047
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "合成强化药剂罐",
+        "synth energy canister",
+        "cyberpunk",
+        "collectible",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "sp_prop_copper_boiler",
+      "name": "Riveted Pressure Boiler",
+      "zh_name": "铆钉红铜压力炉",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "vertical riveted copper steam boiler tank with brass pressure dial, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "vertical riveted copper steam boiler tank with brass pressure dial, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1055
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "铆钉红铜压力炉",
+        "riveted pressure boiler",
+        "steampunk",
+        "static_prop",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_col_aether_compass",
+      "name": "Brass Aether Compass",
+      "zh_name": "以太星盘罗盘",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "ornate brass pocket astrolabe compass with emerald crystal dial, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "ornate brass pocket astrolabe compass with emerald crystal dial, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1058
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "以太星盘罗盘",
+        "brass aether compass",
+        "steampunk",
+        "collectible",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_col_master_cog",
+      "name": "Golden Master Cog",
+      "zh_name": "黄金主齿轮",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "thick multi-layered solid brass master gear emblem with copper inlay, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "thick multi-layered solid brass master gear emblem with copper inlay, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1059
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "黄金主齿轮",
+        "golden master cog",
+        "steampunk",
+        "collectible",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sl_prop_micro_turbine",
+      "name": "Helical Wind Turbine Post",
+      "zh_name": "螺旋微型风力柱",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "compact vertical helical white ceramic and wood micro wind turbine, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "compact vertical helical white ceramic and wood micro wind turbine, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1067
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "螺旋微型风力柱",
+        "helical wind turbine post",
+        "solarpunk",
+        "static_prop",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_col_seed_capsule",
+      "name": "Botanical Sun-Seed Orb",
+      "zh_name": "生态太阳种子球",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "thick glass seed capsule cradled in woven copper golden cage, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "thick glass seed capsule cradled in woven copper golden cage, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1070
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "生态太阳种子球",
+        "botanical sun-seed orb",
+        "solarpunk",
+        "collectible",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_col_solar_prism",
+      "name": "Amber Solar Prism",
+      "zh_name": "琥珀太阳能棱晶",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "faceted amber solar crystal prism mounted in white ceramic ring, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, centered upright, clean iconic shape, no base",
+      "t2i_prompt": "faceted amber solar crystal prism mounted in white ceramic ring, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, centered upright, clean iconic shape, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1071
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "琥珀太阳能棱晶",
+        "amber solar prism",
+        "solarpunk",
+        "collectible",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "cz_prop_cottage_mailbox",
+      "name": "Rustic Cottage Mailbox",
+      "zh_name": "木屋复古信箱",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "handcrafted pine wood village mailbox post with terracotta rooflet, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "handcrafted pine wood village mailbox post with terracotta rooflet, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1079
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "木屋复古信箱",
+        "rustic cottage mailbox",
+        "cozy_pastoral",
+        "static_prop",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_col_honey_pot",
+      "name": "Golden Honey Jar",
+      "zh_name": "金黄蜂蜜罐",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "plump glass honey pot with gingham cloth cap and twine, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "plump glass honey pot with gingham cloth cap and twine, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1082
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "金黄蜂蜜罐",
+        "golden honey jar",
+        "cozy_pastoral",
+        "collectible",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_col_star_fruit",
+      "name": "Golden Star Fruit",
+      "zh_name": "黄金星星果",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "plump golden star-shaped orchard fruit with two thick green leaves, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "plump golden star-shaped orchard fruit with two thick green leaves, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1083
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "黄金星星果",
+        "golden star fruit",
+        "cozy_pastoral",
+        "collectible",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "ch_prop_gacha_machine",
+      "name": "Toy Gachapon Machine",
+      "zh_name": "盲盒扭蛋机",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "chunky pastel pink gachapon toy machine with clear dome and knob, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "chunky pastel pink gachapon toy machine with clear dome and knob, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1091
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "盲盒扭蛋机",
+        "toy gachapon machine",
+        "chibi_party",
+        "static_prop",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_col_party_crown",
+      "name": "Chibi Gold Party Crown",
+      "zh_name": "派对黄金小皇冠",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "plump glossy golden toy crown studded with pastel star gems, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "plump glossy golden toy crown studded with pastel star gems, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1094
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "派对黄金小皇冠",
+        "chibi gold party crown",
+        "chibi_party",
+        "collectible",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_col_star_medal",
+      "name": "Arcade Star Coin",
+      "zh_name": "街机星星金币",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "collectible",
+      "asset_type_zh": "收集物",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "thick rounded golden arcade medal coin with embossed smiley star, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, iconic silhouette, centered upright, clean form, no base",
+      "t2i_prompt": "thick rounded golden arcade medal coin with embossed smiley star, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, iconic silhouette, centered upright, clean form, no base, front 3/4 studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 35,
+        "guidance_scale": 5.0,
+        "face_count": 6000,
+        "seed": 1095
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_center",
+        "add_spin_bob_script"
+      ],
+      "tags": [
+        "街机星星金币",
+        "arcade star coin",
+        "chibi_party",
+        "collectible",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1087 @@
+{
+  "schema_version": "1.0.0",
+  "batch_id": "batch_02_weapons_terrain_props",
+  "title": "Batch 02 · 武器装备、地形岩块与大件摆件（8 主题并行 · Tier 1 扩展批）",
+  "description": "每主题包含 1 把武器装备 + 1 块独立地形岩块 + 1 个第二静态道具（共 24 项，全为 Tier 1 资产），补齐场景地貌与装备循环。",
+  "target_model": "Tencent Hunyuan3D-2.1",
+  "recommended_workflow": {
+    "primary": "t2i_then_i23d",
+    "primary_notes": "Hunyuan3D-2.1 (DiT-v2-1 + Paint-v2-1 PBR) performs most consistently via 2D Text-to-Image (Flux / HunyuanDiT using `t2i_prompt` + `negative_prompt`) -> Image-to-3D (`image` base64 to api_server.py).",
+    "fallback": "direct_t23d",
+    "fallback_notes": "When calling a Text-to-3D gateway or Meshloom's Hunyuan3D `/send` or `/generate` endpoint directly with text, pass `prompt` + `hunyuan3d_params`.",
+    "pbr_delighting_rule": "Never include cinematic lighting, dramatic shadows, depth of field, or engine shader jargon (instancing, wind shader, alpha cutout) in prompts; keep albedo clean for Hunyuan3D-Paint-v2-1 PBR maps."
+  },
+  "hunyuan3d_2_1_defaults": {
+    "endpoint_async": "/send",
+    "endpoint_status": "/status/{task_id}",
+    "endpoint_sync": "/generate",
+    "type": "glb",
+    "texture": true,
+    "remove_background": true,
+    "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway"
+  },
+  "themes": {
+    "medieval_fantasy": {
+      "zh_name": "中世纪奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, hand-painted PBR, bold silhouette",
+      "theme_anchor": "medieval fantasy, weathered oak, forged iron, warm gold",
+      "tags_zh": [
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    "dark_fantasy": {
+      "zh_name": "暗黑奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "dark stylized 3D game asset, weathered PBR, sharp silhouette",
+      "theme_anchor": "dark gothic fantasy, tarnished iron, obsidian, crimson",
+      "tags_zh": [
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    "sci_fi": {
+      "zh_name": "太空科幻",
+      "catalog_theme": "sci-fi",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, clean panel lines, PBR",
+      "theme_anchor": "sci-fi outpost, matte white ceramic, gunmetal, cyan",
+      "tags_zh": [
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    "cyberpunk": {
+      "zh_name": "赛博朋克",
+      "catalog_theme": "city",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, worn metallic PBR",
+      "theme_anchor": "cyberpunk city, dark carbon, chrome, magenta and cyan",
+      "tags_zh": [
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    "steampunk": {
+      "zh_name": "蒸汽朋克",
+      "catalog_theme": "adventure",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, ornate mechanical PBR, bold silhouette",
+      "theme_anchor": "victorian steampunk, polished brass, riveted copper, leather",
+      "tags_zh": [
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    "solarpunk": {
+      "zh_name": "太阳朋克",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, clean bright PBR, smooth silhouette",
+      "theme_anchor": "solarpunk eco-city, white plaster, warm bamboo, copper",
+      "tags_zh": [
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    "cozy_pastoral": {
+      "zh_name": "治愈田园",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "cozy stylized 3D game asset, soft hand-painted matte PBR",
+      "theme_anchor": "storybook pastoral, warm terracotta, pine wood, sage",
+      "tags_zh": [
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    "chibi_party": {
+      "zh_name": "Q版潮玩派对",
+      "catalog_theme": "arcade",
+      "style_tier": "tier1_highest",
+      "style_anchor": "chibi vinyl toy 3D asset, rounded smooth matte PVC",
+      "theme_anchor": "blind box arcade party, candy pastel palette, chunky forms",
+      "tags_zh": [
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  },
+  "summary": {
+    "asset_count": 24,
+    "theme_count": 8,
+    "themes_covered": [
+      "medieval_fantasy",
+      "dark_fantasy",
+      "sci_fi",
+      "cyberpunk",
+      "steampunk",
+      "solarpunk",
+      "cozy_pastoral",
+      "chibi_party"
+    ],
+    "asset_types_covered": [
+      "static_prop",
+      "terrain",
+      "weapon"
+    ],
+    "tier_counts": {
+      "tier1_ready": 24,
+      "tier2_postprocess": 0,
+      "tier3_split_or_align": 0
+    }
+  },
+  "assets": [
+    {
+      "id": "mf_wpn_steel_broadsword",
+      "name": "Knight Steel Broadsword",
+      "zh_name": "骑士钢制阔剑",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "forged steel broadsword with gold crossguard and leather grip, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "forged steel broadsword with gold crossguard and leather grip, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1012
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "骑士钢制阔剑",
+        "knight steel broadsword",
+        "medieval_fantasy",
+        "weapon",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_terr_limestone_cliff",
+      "name": "Mossy Limestone Cliff",
+      "zh_name": "苔藓石灰岩悬崖块",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "stepped mossy limestone cliff outcrop with flat upper ledge, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "stepped mossy limestone cliff outcrop with flat upper ledge, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1005
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "苔藓石灰岩悬崖块",
+        "mossy limestone cliff",
+        "medieval_fantasy",
+        "terrain",
+        "environment",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_prop_stone_brazier",
+      "name": "Medieval Fire Brazier",
+      "zh_name": "中世纪石座火盆",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "forged iron fire brazier bowl on carved octagonal stone stand, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "forged iron fire brazier bowl on carved octagonal stone stand, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1008
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "中世纪石座火盆",
+        "medieval fire brazier",
+        "medieval_fantasy",
+        "static_prop",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "df_wpn_gothic_halberd",
+      "name": "Reaper Iron Halberd",
+      "zh_name": "收割者战戟",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy gothic iron halberd with engraved crescent blade, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "heavy gothic iron halberd with engraved crescent blade, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1024
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "收割者战戟",
+        "reaper iron halberd",
+        "dark_fantasy",
+        "weapon",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_terr_obsidian_spire",
+      "name": "Obsidian Rock Spire",
+      "zh_name": "黑曜石岩峰块",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "jagged volcanic obsidian rock formation with stepped ledges, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "jagged volcanic obsidian rock formation with stepped ledges, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1017
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "黑曜石岩峰块",
+        "obsidian rock spire",
+        "dark_fantasy",
+        "terrain",
+        "environment",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_prop_carved_tombstone",
+      "name": "Carved Gothic Tombstone",
+      "zh_name": "哥特雕纹墓碑",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "weathered gothic stone tombstone with iron cross relief, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "weathered gothic stone tombstone with iron cross relief, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1020
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "哥特雕纹墓碑",
+        "carved gothic tombstone",
+        "dark_fantasy",
+        "static_prop",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "sf_wpn_pulse_carbine",
+      "name": "Sci-Fi Pulse Carbine",
+      "zh_name": "脉冲步枪",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "compact sci-fi pulse carbine with ceramic shroud and cyan core, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "compact sci-fi pulse carbine with ceramic shroud and cyan core, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1036
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "脉冲步枪",
+        "sci-fi pulse carbine",
+        "sci_fi",
+        "weapon",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_terr_basalt_mineral_rock",
+      "name": "Lunar Mineral Rock",
+      "zh_name": "月球晶脉玄武岩块",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "layered dark basalt moon rock mound with glowing crystal veins, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "layered dark basalt moon rock mound with glowing crystal veins, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1029
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "月球晶脉玄武岩块",
+        "lunar mineral rock",
+        "sci_fi",
+        "terrain",
+        "environment",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_prop_comm_beacon",
+      "name": "Planetary Comm Beacon",
+      "zh_name": "行星通讯信标",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "sturdy tripod planetary relay beacon tower with solar fins, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "sturdy tripod planetary relay beacon tower with solar fins, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1032
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "行星通讯信标",
+        "planetary comm beacon",
+        "sci_fi",
+        "static_prop",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "cp_wpn_thermal_katana",
+      "name": "Thermal Cyber Katana",
+      "zh_name": "热能赛博武士刀",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "futuristic cybernetic katana with carbon hilt and orange thermal edge, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "futuristic cybernetic katana with carbon hilt and orange thermal edge, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1048
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "热能赛博武士刀",
+        "thermal cyber katana",
+        "cyberpunk",
+        "weapon",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_terr_concrete_slab",
+      "name": "Urban Concrete Barrier",
+      "zh_name": "都市电缆混凝土块",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "cracked urban concrete highway barrier with cable ducts and stripe, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "cracked urban concrete highway barrier with cable ducts and stripe, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1041
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "都市电缆混凝土块",
+        "urban concrete barrier",
+        "cyberpunk",
+        "terrain",
+        "environment",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_prop_alloy_dumpster",
+      "name": "Industrial Street Dumpster",
+      "zh_name": "工业合金垃圾箱",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy angled metallic street dumpster with hazard decals and cables, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "heavy angled metallic street dumpster with hazard decals and cables, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1044
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "工业合金垃圾箱",
+        "industrial street dumpster",
+        "cyberpunk",
+        "static_prop",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "sp_wpn_wrench_axe",
+      "name": "Mechanical Wrench-Axe",
+      "zh_name": "蒸汽机械扳手战斧",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy steampunk copper wrench-axe with gear guard and leather grip, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "heavy steampunk copper wrench-axe with gear guard and leather grip, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1060
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "蒸汽机械扳手战斧",
+        "mechanical wrench-axe",
+        "steampunk",
+        "weapon",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_terr_quarry_ridge",
+      "name": "Industrial Quarry Rock",
+      "zh_name": "工业采石岩块",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "terraced dark quarry rock chunk with embedded iron rail beam, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "terraced dark quarry rock chunk with embedded iron rail beam, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1053
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "工业采石岩块",
+        "industrial quarry rock",
+        "steampunk",
+        "terrain",
+        "environment",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_prop_gas_streetlamp",
+      "name": "Victorian Gas Lamp",
+      "zh_name": "维多利亚煤气路灯",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "ornate cast-iron street lamp post with emerald glass lantern, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "ornate cast-iron street lamp post with emerald glass lantern, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1056
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "维多利亚煤气路灯",
+        "victorian gas lamp",
+        "steampunk",
+        "static_prop",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sl_wpn_solar_staff",
+      "name": "Solarpunk Mirror Staff",
+      "zh_name": "太阳能镜环法杖",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "laminated bamboo explorer staff topped with copper solar mirror ring, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "laminated bamboo explorer staff topped with copper solar mirror ring, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1072
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "太阳能镜环法杖",
+        "solarpunk mirror staff",
+        "solarpunk",
+        "weapon",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_terr_terrace_step",
+      "name": "Terraced Garden Rock",
+      "zh_name": "梯田生态岩阶块",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "stepped pale limestone terrace rock chunk with lush mossy rim, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "stepped pale limestone terrace rock chunk with lush mossy rim, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1065
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "梯田生态岩阶块",
+        "terraced garden rock",
+        "solarpunk",
+        "terrain",
+        "environment",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_prop_solar_bench",
+      "name": "Bamboo Solar Park Bench",
+      "zh_name": "太阳能竹木长椅",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "curved warm bamboo park bench with copper solar charging panel, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "curved warm bamboo park bench with copper solar charging panel, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1068
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "太阳能竹木长椅",
+        "bamboo solar park bench",
+        "solarpunk",
+        "static_prop",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "cz_wpn_copper_watering_can",
+      "name": "Vintage Watering Can",
+      "zh_name": "复古红铜浇水壶",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "charming painted copper garden watering can with curved wooden handle, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "charming painted copper garden watering can with curved wooden handle, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1084
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "复古红铜浇水壶",
+        "vintage watering can",
+        "cozy_pastoral",
+        "weapon",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_terr_meadow_mound",
+      "name": "Mossy Meadow Rock Mound",
+      "zh_name": "草坡踏石土丘块",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "rounded grassy meadow rock mound with warm flat stepping stones, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "rounded grassy meadow rock mound with warm flat stepping stones, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1077
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "草坡踏石土丘块",
+        "mossy meadow rock mound",
+        "cozy_pastoral",
+        "terrain",
+        "environment",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_prop_wishing_well",
+      "name": "Cobblestone Wishing Well",
+      "zh_name": "鹅卵石许愿井",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "compact cobblestone village wishing well with wooden roof and bucket, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "compact cobblestone village wishing well with wooden roof and bucket, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1080
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "鹅卵石许愿井",
+        "cobblestone wishing well",
+        "cozy_pastoral",
+        "static_prop",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "ch_wpn_toy_mallet",
+      "name": "Carnival Toy Mallet",
+      "zh_name": "游乐场啾啾大锤",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "weapon",
+      "asset_type_zh": "武器装备",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "oversized chibi pastel pink and yellow carnival toy squeaky hammer, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single weapon, vertical upright, straight grip, symmetrical",
+      "t2i_prompt": "oversized chibi pastel pink and yellow carnival toy squeaky hammer, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single weapon, vertical upright, straight grip, symmetrical, orthographic front view vertical upright, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 8000,
+        "seed": 1096
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_at_grip",
+        "pbr_verify"
+      ],
+      "tags": [
+        "游乐场啾啾大锤",
+        "carnival toy mallet",
+        "chibi_party",
+        "weapon",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_terr_candy_hex_tile",
+      "name": "Candy Island Hex Tile",
+      "zh_name": "糖果浮岛六边形地块",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "terrain",
+      "asset_type_zh": "地形地貌块",
+      "catalog_category": "environment",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "rounded hexagonal pastel mint grass and biscuit cliff platform block, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single terrain rock chunk, flat bottom, clean edges",
+      "t2i_prompt": "rounded hexagonal pastel mint grass and biscuit cliff platform block, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single terrain rock chunk, flat bottom, clean edges, 3/4 elevated studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 12000,
+        "seed": 1089
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "convex_or_trimesh_collider",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "糖果浮岛六边形地块",
+        "candy island hex tile",
+        "chibi_party",
+        "terrain",
+        "environment",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_prop_duck_buoy",
+      "name": "Vinyl Duck Swim Buoy",
+      "zh_name": "泳圈小黄鸭浮标",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "static_prop",
+      "asset_type_zh": "静态道具",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "chunky vinyl rubber duck toy wearing a striped pastel swim ring, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single compact prop, solid form, flat bottom",
+      "t2i_prompt": "chunky vinyl rubber duck toy wearing a striped pastel swim ring, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single compact prop, solid form, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 8000,
+        "seed": 1092
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "泳圈小黄鸭浮标",
+        "vinyl duck swim buoy",
+        "chibi_party",
+        "static_prop",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  ]
+}

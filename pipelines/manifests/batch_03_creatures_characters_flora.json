@@ -1,0 +1,1111 @@
+{
+  "schema_version": "1.0.0",
+  "batch_id": "batch_03_creatures_characters_flora",
+  "title": "Batch 03 · 怪物生物、人形角色与植被（8 主题并行 · Tier 1/2 角色生态批）",
+  "description": "每主题包含 1 个怪物生物 + 1 个人形角色 + 1 个风格化植被（共 24 项），人形角色建议配合自动绑骨，植被配合 Godot MultiMesh Instancing 与风吹顶点着色器。",
+  "target_model": "Tencent Hunyuan3D-2.1",
+  "recommended_workflow": {
+    "primary": "t2i_then_i23d",
+    "primary_notes": "Hunyuan3D-2.1 (DiT-v2-1 + Paint-v2-1 PBR) performs most consistently via 2D Text-to-Image (Flux / HunyuanDiT using `t2i_prompt` + `negative_prompt`) -> Image-to-3D (`image` base64 to api_server.py).",
+    "fallback": "direct_t23d",
+    "fallback_notes": "When calling a Text-to-3D gateway or Meshloom's Hunyuan3D `/send` or `/generate` endpoint directly with text, pass `prompt` + `hunyuan3d_params`.",
+    "pbr_delighting_rule": "Never include cinematic lighting, dramatic shadows, depth of field, or engine shader jargon (instancing, wind shader, alpha cutout) in prompts; keep albedo clean for Hunyuan3D-Paint-v2-1 PBR maps."
+  },
+  "hunyuan3d_2_1_defaults": {
+    "endpoint_async": "/send",
+    "endpoint_status": "/status/{task_id}",
+    "endpoint_sync": "/generate",
+    "type": "glb",
+    "texture": true,
+    "remove_background": true,
+    "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway"
+  },
+  "themes": {
+    "medieval_fantasy": {
+      "zh_name": "中世纪奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, hand-painted PBR, bold silhouette",
+      "theme_anchor": "medieval fantasy, weathered oak, forged iron, warm gold",
+      "tags_zh": [
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    "dark_fantasy": {
+      "zh_name": "暗黑奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "dark stylized 3D game asset, weathered PBR, sharp silhouette",
+      "theme_anchor": "dark gothic fantasy, tarnished iron, obsidian, crimson",
+      "tags_zh": [
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    "sci_fi": {
+      "zh_name": "太空科幻",
+      "catalog_theme": "sci-fi",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, clean panel lines, PBR",
+      "theme_anchor": "sci-fi outpost, matte white ceramic, gunmetal, cyan",
+      "tags_zh": [
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    "cyberpunk": {
+      "zh_name": "赛博朋克",
+      "catalog_theme": "city",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, worn metallic PBR",
+      "theme_anchor": "cyberpunk city, dark carbon, chrome, magenta and cyan",
+      "tags_zh": [
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    "steampunk": {
+      "zh_name": "蒸汽朋克",
+      "catalog_theme": "adventure",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, ornate mechanical PBR, bold silhouette",
+      "theme_anchor": "victorian steampunk, polished brass, riveted copper, leather",
+      "tags_zh": [
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    "solarpunk": {
+      "zh_name": "太阳朋克",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, clean bright PBR, smooth silhouette",
+      "theme_anchor": "solarpunk eco-city, white plaster, warm bamboo, copper",
+      "tags_zh": [
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    "cozy_pastoral": {
+      "zh_name": "治愈田园",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "cozy stylized 3D game asset, soft hand-painted matte PBR",
+      "theme_anchor": "storybook pastoral, warm terracotta, pine wood, sage",
+      "tags_zh": [
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    "chibi_party": {
+      "zh_name": "Q版潮玩派对",
+      "catalog_theme": "arcade",
+      "style_tier": "tier1_highest",
+      "style_anchor": "chibi vinyl toy 3D asset, rounded smooth matte PVC",
+      "theme_anchor": "blind box arcade party, candy pastel palette, chunky forms",
+      "tags_zh": [
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  },
+  "summary": {
+    "asset_count": 24,
+    "theme_count": 8,
+    "themes_covered": [
+      "medieval_fantasy",
+      "dark_fantasy",
+      "sci_fi",
+      "cyberpunk",
+      "steampunk",
+      "solarpunk",
+      "cozy_pastoral",
+      "chibi_party"
+    ],
+    "asset_types_covered": [
+      "humanoid_character",
+      "monster",
+      "vegetation"
+    ],
+    "tier_counts": {
+      "tier1_ready": 8,
+      "tier2_postprocess": 16,
+      "tier3_split_or_align": 0
+    }
+  },
+  "assets": [
+    {
+      "id": "mf_mon_moss_golem",
+      "name": "Mossy Stone Golem",
+      "zh_name": "苔藓石傀儡",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "chunky mossy stone golem creature with amber rune core, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "chunky mossy stone golem creature with amber rune core, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1002
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "苔藓石傀儡",
+        "mossy stone golem",
+        "medieval_fantasy",
+        "monster",
+        "character",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_char_knight_scout",
+      "name": "Knight Scout",
+      "zh_name": "轻甲骑士斥候",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "young knight scout in leather tunic, steel pauldrons and cape, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "young knight scout in leather tunic, steel pauldrons and cape, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1001
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "轻甲骑士斥候",
+        "knight scout",
+        "medieval_fantasy",
+        "humanoid_character",
+        "character",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_veg_ancient_oak",
+      "name": "Ancient Oak Tree",
+      "zh_name": "古橡树",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "gnarled ancient oak tree with rich green leaf clusters, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "gnarled ancient oak tree with rich green leaf clusters, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1006
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "古橡树",
+        "ancient oak tree",
+        "medieval_fantasy",
+        "vegetation",
+        "environment",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "df_mon_obsidian_sentinel",
+      "name": "Obsidian Bone Sentinel",
+      "zh_name": "黑曜石骸骨守卫",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier1_ready",
+      "prompt": "armored skeletal guardian monster with obsidian plates and red core, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "armored skeletal guardian monster with obsidian plates and red core, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1014
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "黑曜石骸骨守卫",
+        "obsidian bone sentinel",
+        "dark_fantasy",
+        "monster",
+        "character",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_char_plague_warden",
+      "name": "Gothic Plague Warden",
+      "zh_name": "哥特渡鸦守望者",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "hooded gothic warden in heavy dark leather coat and iron mask, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "hooded gothic warden in heavy dark leather coat and iron mask, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1013
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "哥特渡鸦守望者",
+        "gothic plague warden",
+        "dark_fantasy",
+        "humanoid_character",
+        "character",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_veg_crimson_briar_tree",
+      "name": "Withered Briar Tree",
+      "zh_name": "枯萎猩红荆棘树",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "twisted dark gothic briar tree with dense crimson berry clusters, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "twisted dark gothic briar tree with dense crimson berry clusters, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1018
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "枯萎猩红荆棘树",
+        "withered briar tree",
+        "dark_fantasy",
+        "vegetation",
+        "environment",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "sf_mon_hexapod_droid",
+      "name": "Armored Hexapod Droid",
+      "zh_name": "六足装甲巡逻蟹机",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier1_ready",
+      "prompt": "compact armored six-legged crab security droid with cyan visor, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "compact armored six-legged crab security droid with cyan visor, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1026
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "六足装甲巡逻蟹机",
+        "armored hexapod droid",
+        "sci_fi",
+        "monster",
+        "character",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_char_astro_engineer",
+      "name": "Orbital EVA Engineer",
+      "zh_name": "轨道太空工程师",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "space outpost engineer in white EVA suit and orange visor, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "space outpost engineer in white EVA suit and orange visor, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1025
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "轨道太空工程师",
+        "orbital eva engineer",
+        "sci_fi",
+        "humanoid_character",
+        "character",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_veg_biolum_succulent",
+      "name": "Bio-Pod Alien Plant",
+      "zh_name": "生态舱外星肉质树",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "white ceramic bio-pod planter holding glowing teal alien succulent, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "white ceramic bio-pod planter holding glowing teal alien succulent, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1030
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "生态舱外星肉质树",
+        "bio-pod alien plant",
+        "sci_fi",
+        "vegetation",
+        "environment",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "cp_mon_cyber_hound",
+      "name": "Corporate Guard Hound",
+      "zh_name": "赛博机械警犬",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "city",
+      "ai_suitability": "tier1_ready",
+      "prompt": "heavy quadruped robotic guard dog with carbon armor and red optic, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "heavy quadruped robotic guard dog with carbon armor and red optic, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1038
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "赛博机械警犬",
+        "corporate guard hound",
+        "cyberpunk",
+        "monster",
+        "character",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_char_street_courier",
+      "name": "Cyberpunk Street Runner",
+      "zh_name": "赛博街头信使",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "city",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "cyberpunk courier in cropped armored techwear jacket and visor, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "cyberpunk courier in cropped armored techwear jacket and visor, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1037
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "赛博街头信使",
+        "cyberpunk street runner",
+        "cyberpunk",
+        "humanoid_character",
+        "character",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_veg_hydro_bonsai",
+      "name": "Hydroponic Cyber Bonsai",
+      "zh_name": "水培赛博盆景树",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "city",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "chrome hydroponic planter box holding a geometric neon bonsai tree, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "chrome hydroponic planter box holding a geometric neon bonsai tree, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1042
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "水培赛博盆景树",
+        "hydroponic cyber bonsai",
+        "cyberpunk",
+        "vegetation",
+        "environment",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "sp_mon_clockwork_scarab",
+      "name": "Clockwork Brass Scarab",
+      "zh_name": "发条黄铜甲虫",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier1_ready",
+      "prompt": "chunky mechanical clockwork scarab automaton with copper shell, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "chunky mechanical clockwork scarab automaton with copper shell, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1050
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "发条黄铜甲虫",
+        "clockwork brass scarab",
+        "steampunk",
+        "monster",
+        "character",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_char_airship_aviator",
+      "name": "Airship Aviator",
+      "zh_name": "飞艇领航员",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "victorian airship aviator in leather flight coat and brass goggles, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "victorian airship aviator in leather flight coat and brass goggles, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1049
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "飞艇领航员",
+        "airship aviator",
+        "steampunk",
+        "humanoid_character",
+        "character",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_veg_conservatory_tree",
+      "name": "Victorian Topiary Tree",
+      "zh_name": "维多利亚盆栽修剪树",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "ornate cast-iron planter holding a sculpted tiered evergreen tree, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "ornate cast-iron planter holding a sculpted tiered evergreen tree, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1054
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "维多利亚盆栽修剪树",
+        "victorian topiary tree",
+        "steampunk",
+        "vegetation",
+        "environment",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sl_mon_pollinator_bot",
+      "name": "Ceramic Pollinator Bot",
+      "zh_name": "陶瓷授粉蜜蜂机",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "friendly rounded white ceramic bumblebee helper drone with brass wings, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "friendly rounded white ceramic bumblebee helper drone with brass wings, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1062
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "陶瓷授粉蜜蜂机",
+        "ceramic pollinator bot",
+        "solarpunk",
+        "monster",
+        "character",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_char_eco_ranger",
+      "name": "Solarpunk Eco Ranger",
+      "zh_name": "太阳朋克生态巡林员",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "solarpunk ranger in cream linen poncho, tool pack and green visor, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "solarpunk ranger in cream linen poncho, tool pack and green visor, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1061
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "太阳朋克生态巡林员",
+        "solarpunk eco ranger",
+        "solarpunk",
+        "humanoid_character",
+        "character",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_veg_umbrella_acacia",
+      "name": "Sunburst Canopy Tree",
+      "zh_name": "伞冠生态大树",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "sculptural umbrella-canopy acacia tree with smooth pale bark, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "sculptural umbrella-canopy acacia tree with smooth pale bark, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1066
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "伞冠生态大树",
+        "sunburst canopy tree",
+        "solarpunk",
+        "vegetation",
+        "environment",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "cz_mon_acorn_spirit",
+      "name": "Forest Acorn Spirit",
+      "zh_name": "森林橡果小精灵",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier1_ready",
+      "prompt": "chubby round forest acorn spirit creature with mossy cap, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "chubby round forest acorn spirit creature with mossy cap, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1074
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "森林橡果小精灵",
+        "forest acorn spirit",
+        "cozy_pastoral",
+        "monster",
+        "character",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_char_village_gardener",
+      "name": "Storybook Village Gardener",
+      "zh_name": "田园村庄园丁",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "cheerful village gardener in linen overalls, straw hat and satchel, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "cheerful village gardener in linen overalls, straw hat and satchel, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1073
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "田园村庄园丁",
+        "storybook village gardener",
+        "cozy_pastoral",
+        "humanoid_character",
+        "character",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_veg_orchard_apple_tree",
+      "name": "Orchard Apple Tree",
+      "zh_name": "果园苹果树",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "charming round-canopy orchard apple tree dotted with bright red apples, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "charming round-canopy orchard apple tree dotted with bright red apples, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1078
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "果园苹果树",
+        "orchard apple tree",
+        "cozy_pastoral",
+        "vegetation",
+        "environment",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "ch_mon_pudding_dino",
+      "name": "Marshmallow Baby Dino",
+      "zh_name": "棉花糖小恐龙",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "monster",
+      "asset_type_zh": "怪物生物",
+      "catalog_category": "character",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier1_ready",
+      "prompt": "round chubby marshmallow baby dinosaur mascot with mint back spikes, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, neutral stance, symmetrical, grounded feet, no base",
+      "t2i_prompt": "round chubby marshmallow baby dinosaur mascot with mint back spikes, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, neutral stance, symmetrical, grounded feet, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 18000,
+        "seed": 1086
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "procedural_squash_bounce_or_rig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "棉花糖小恐龙",
+        "marshmallow baby dino",
+        "chibi_party",
+        "monster",
+        "character",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_char_shiba_astronaut",
+      "name": "Chibi Shiba Astronaut",
+      "zh_name": "Q版柴犬宇航员",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "humanoid_character",
+      "asset_type_zh": "人形角色",
+      "catalog_category": "character",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "chibi shiba inu mascot in yellow puffy space suit and helmet, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, standing A-pose, symmetrical, facing front, no base",
+      "t2i_prompt": "chibi shiba inu mascot in yellow puffy space suit and helmet, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, standing A-pose, symmetrical, facing front, no base, full-body front view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.0,
+        "face_count": 20000,
+        "seed": 1085
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "auto_rig_mixamo_or_unirig",
+        "pivot_bottom_center",
+        "pbr_verify"
+      ],
+      "tags": [
+        "Q版柴犬宇航员",
+        "chibi shiba astronaut",
+        "chibi_party",
+        "humanoid_character",
+        "character",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_veg_puff_tree",
+      "name": "Pastel Puff Toy Tree",
+      "zh_name": "马卡龙蓬蓬玩具树",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "vegetation",
+      "asset_type_zh": "植被",
+      "catalog_category": "environment",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier2_postprocess",
+      "prompt": "cute chibi toy tree with glossy trunk and three puff canopies, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, thick trunk, chunky clustered foliage, flat bottom",
+      "t2i_prompt": "cute chibi toy tree with glossy trunk and three puff canopies, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, thick trunk, chunky clustered foliage, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 256,
+        "num_inference_steps": 40,
+        "guidance_scale": 5.0,
+        "face_count": 10000,
+        "seed": 1090
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "godot_multimesh_instancing",
+        "godot_wind_vertex_shader_by_height",
+        "optional_replace_canopy_with_double_sided_alpha_cards_for_realistic"
+      ],
+      "tags": [
+        "马卡龙蓬蓬玩具树",
+        "pastel puff toy tree",
+        "chibi_party",
+        "vegetation",
+        "environment",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "target_model": "Tencent Hunyuan3D-2.1",
+  "total_batches": 4,
+  "total_assets": 96,
+  "themes": {
+    "medieval_fantasy": "中世纪奇幻",
+    "dark_fantasy": "暗黑奇幻",
+    "sci_fi": "太空科幻",
+    "cyberpunk": "赛博朋克",
+    "steampunk": "蒸汽朋克",
+    "solarpunk": "太阳朋克",
+    "cozy_pastoral": "治愈田园",
+    "chibi_party": "Q版潮玩派对"
+  },
+  "suitability_tiers": {
+    "tier1_ready": "开箱即用度高：静态道具、收集物、武器、独立地形岩块、紧凑型怪物/萌宠，适合首批直接批量生成入库。",
+    "tier2_postprocess": "需配合引擎/工具后处理：人形角色（自动绑骨）、植被（Godot MultiMesh Instancing + 顶点风吹 Shader，写实向再替换双面透贴叶卡）。",
+    "tier3_split_or_align": "需校准或拆件：模块化建筑（统一米制网格缩放与轴心）、载具/机关（若需独立旋转车轮或开合部件，需拆件或程序化状态切换）。"
+  },
+  "batches": [
+    {
+      "batch_id": "batch_01_core_props_collectibles",
+      "file": "batch_01_core_props_collectibles.json",
+      "title": "Batch 01 · 核心静态道具与收集物（8 主题并行 · Tier 1 优先批）",
+      "asset_count": 24,
+      "theme_count": 8,
+      "themes_covered": [
+        "medieval_fantasy",
+        "dark_fantasy",
+        "sci_fi",
+        "cyberpunk",
+        "steampunk",
+        "solarpunk",
+        "cozy_pastoral",
+        "chibi_party"
+      ],
+      "asset_types_covered": [
+        "collectible",
+        "static_prop"
+      ],
+      "tier_counts": {
+        "tier1_ready": 24,
+        "tier2_postprocess": 0,
+        "tier3_split_or_align": 0
+      }
+    },
+    {
+      "batch_id": "batch_02_weapons_terrain_props",
+      "file": "batch_02_weapons_terrain_props.json",
+      "title": "Batch 02 · 武器装备、地形岩块与大件摆件（8 主题并行 · Tier 1 扩展批）",
+      "asset_count": 24,
+      "theme_count": 8,
+      "themes_covered": [
+        "medieval_fantasy",
+        "dark_fantasy",
+        "sci_fi",
+        "cyberpunk",
+        "steampunk",
+        "solarpunk",
+        "cozy_pastoral",
+        "chibi_party"
+      ],
+      "asset_types_covered": [
+        "static_prop",
+        "terrain",
+        "weapon"
+      ],
+      "tier_counts": {
+        "tier1_ready": 24,
+        "tier2_postprocess": 0,
+        "tier3_split_or_align": 0
+      }
+    },
+    {
+      "batch_id": "batch_03_creatures_characters_flora",
+      "file": "batch_03_creatures_characters_flora.json",
+      "title": "Batch 03 · 怪物生物、人形角色与植被（8 主题并行 · Tier 1/2 角色生态批）",
+      "asset_count": 24,
+      "theme_count": 8,
+      "themes_covered": [
+        "medieval_fantasy",
+        "dark_fantasy",
+        "sci_fi",
+        "cyberpunk",
+        "steampunk",
+        "solarpunk",
+        "cozy_pastoral",
+        "chibi_party"
+      ],
+      "asset_types_covered": [
+        "humanoid_character",
+        "monster",
+        "vegetation"
+      ],
+      "tier_counts": {
+        "tier1_ready": 8,
+        "tier2_postprocess": 16,
+        "tier3_split_or_align": 0
+      }
+    },
+    {
+      "batch_id": "batch_04_arch_vehicles_mechanisms",
+      "file": "batch_04_arch_vehicles_mechanisms.json",
+      "title": "Batch 04 · 模块化建筑、载具与可交互机关（8 主题并行 · Tier 3 校准/拆件批）",
+      "asset_count": 24,
+      "theme_count": 8,
+      "themes_covered": [
+        "medieval_fantasy",
+        "dark_fantasy",
+        "sci_fi",
+        "cyberpunk",
+        "steampunk",
+        "solarpunk",
+        "cozy_pastoral",
+        "chibi_party"
+      ],
+      "asset_types_covered": [
+        "mechanism",
+        "modular_arch",
+        "vehicle"
+      ],
+      "tier_counts": {
+        "tier1_ready": 0,
+        "tier2_postprocess": 0,
+        "tier3_split_or_align": 24
+      }
+    }
+  ]
+}

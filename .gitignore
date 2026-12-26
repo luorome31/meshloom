@@ -17,3 +17,5 @@ desktop/out/
 .DS_Store
 .env
 *.log
+pipelines/outputs/
+pipelines/demos/

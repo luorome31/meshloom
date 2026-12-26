@@ -1,0 +1,1095 @@
+{
+  "schema_version": "1.0.0",
+  "batch_id": "batch_04_arch_vehicles_mechanisms",
+  "title": "Batch 04 · 模块化建筑、载具与可交互机关（8 主题并行 · Tier 3 校准/拆件批）",
+  "description": "每主题包含 1 个模块化建筑件 + 1 台载具 + 1 个可交互机关（共 24 项），导入后建议统一米制网格缩放或按需拆分可动部件。",
+  "target_model": "Tencent Hunyuan3D-2.1",
+  "recommended_workflow": {
+    "primary": "t2i_then_i23d",
+    "primary_notes": "Hunyuan3D-2.1 (DiT-v2-1 + Paint-v2-1 PBR) performs most consistently via 2D Text-to-Image (Flux / HunyuanDiT using `t2i_prompt` + `negative_prompt`) -> Image-to-3D (`image` base64 to api_server.py).",
+    "fallback": "direct_t23d",
+    "fallback_notes": "When calling a Text-to-3D gateway or Meshloom's Hunyuan3D `/send` or `/generate` endpoint directly with text, pass `prompt` + `hunyuan3d_params`.",
+    "pbr_delighting_rule": "Never include cinematic lighting, dramatic shadows, depth of field, or engine shader jargon (instancing, wind shader, alpha cutout) in prompts; keep albedo clean for Hunyuan3D-Paint-v2-1 PBR maps."
+  },
+  "hunyuan3d_2_1_defaults": {
+    "endpoint_async": "/send",
+    "endpoint_status": "/status/{task_id}",
+    "endpoint_sync": "/generate",
+    "type": "glb",
+    "texture": true,
+    "remove_background": true,
+    "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway"
+  },
+  "themes": {
+    "medieval_fantasy": {
+      "zh_name": "中世纪奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, hand-painted PBR, bold silhouette",
+      "theme_anchor": "medieval fantasy, weathered oak, forged iron, warm gold",
+      "tags_zh": [
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    "dark_fantasy": {
+      "zh_name": "暗黑奇幻",
+      "catalog_theme": "dungeon",
+      "style_tier": "tier1_high",
+      "style_anchor": "dark stylized 3D game asset, weathered PBR, sharp silhouette",
+      "theme_anchor": "dark gothic fantasy, tarnished iron, obsidian, crimson",
+      "tags_zh": [
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    "sci_fi": {
+      "zh_name": "太空科幻",
+      "catalog_theme": "sci-fi",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, clean panel lines, PBR",
+      "theme_anchor": "sci-fi outpost, matte white ceramic, gunmetal, cyan",
+      "tags_zh": [
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    "cyberpunk": {
+      "zh_name": "赛博朋克",
+      "catalog_theme": "city",
+      "style_tier": "tier1_high",
+      "style_anchor": "hard-surface stylized 3D game asset, worn metallic PBR",
+      "theme_anchor": "cyberpunk city, dark carbon, chrome, magenta and cyan",
+      "tags_zh": [
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    "steampunk": {
+      "zh_name": "蒸汽朋克",
+      "catalog_theme": "adventure",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, ornate mechanical PBR, bold silhouette",
+      "theme_anchor": "victorian steampunk, polished brass, riveted copper, leather",
+      "tags_zh": [
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    "solarpunk": {
+      "zh_name": "太阳朋克",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "stylized 3D game asset, clean bright PBR, smooth silhouette",
+      "theme_anchor": "solarpunk eco-city, white plaster, warm bamboo, copper",
+      "tags_zh": [
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    "cozy_pastoral": {
+      "zh_name": "治愈田园",
+      "catalog_theme": "nature",
+      "style_tier": "tier1_high",
+      "style_anchor": "cozy stylized 3D game asset, soft hand-painted matte PBR",
+      "theme_anchor": "storybook pastoral, warm terracotta, pine wood, sage",
+      "tags_zh": [
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    "chibi_party": {
+      "zh_name": "Q版潮玩派对",
+      "catalog_theme": "arcade",
+      "style_tier": "tier1_highest",
+      "style_anchor": "chibi vinyl toy 3D asset, rounded smooth matte PVC",
+      "theme_anchor": "blind box arcade party, candy pastel palette, chunky forms",
+      "tags_zh": [
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  },
+  "summary": {
+    "asset_count": 24,
+    "theme_count": 8,
+    "themes_covered": [
+      "medieval_fantasy",
+      "dark_fantasy",
+      "sci_fi",
+      "cyberpunk",
+      "steampunk",
+      "solarpunk",
+      "cozy_pastoral",
+      "chibi_party"
+    ],
+    "asset_types_covered": [
+      "mechanism",
+      "modular_arch",
+      "vehicle"
+    ],
+    "tier_counts": {
+      "tier1_ready": 0,
+      "tier2_postprocess": 0,
+      "tier3_split_or_align": 24
+    }
+  },
+  "assets": [
+    {
+      "id": "mf_arch_castle_archway",
+      "name": "Castle Stone Archway",
+      "zh_name": "城堡石拱门段",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "carved stone archway wall segment with iron torch sconce, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "carved stone archway wall segment with iron torch sconce, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1004
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "城堡石拱门段",
+        "castle stone archway",
+        "medieval_fantasy",
+        "modular_arch",
+        "environment",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_veh_supply_wagon",
+      "name": "Armored Supply Wagon",
+      "zh_name": "铁木补给马车",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "compact iron-banded wooden supply wagon with spoked wheels, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "compact iron-banded wooden supply wagon with spoked wheels, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1003
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "铁木补给马车",
+        "armored supply wagon",
+        "medieval_fantasy",
+        "vehicle",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "mf_mech_rune_pedestal",
+      "name": "Rune Pressure Pedestal",
+      "zh_name": "符文压力机关台",
+      "theme": "medieval_fantasy",
+      "theme_zh": "中世纪奇幻",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "carved stone switch pedestal with recessed gold rune plate, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "carved stone switch pedestal with recessed gold rune plate, medieval fantasy, weathered oak, forged iron, warm gold, stylized 3D game asset, hand-painted PBR, bold silhouette, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1009
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "符文压力机关台",
+        "rune pressure pedestal",
+        "medieval_fantasy",
+        "mechanism",
+        "prop",
+        "中世纪",
+        "奇幻",
+        "冒险"
+      ]
+    },
+    {
+      "id": "df_arch_gothic_pillar",
+      "name": "Gothic Ribbed Pillar",
+      "zh_name": "哥特石柱模块",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "cracked gothic ribbed stone column segment wrapped in iron chains, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "cracked gothic ribbed stone column segment wrapped in iron chains, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1016
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "哥特石柱模块",
+        "gothic ribbed pillar",
+        "dark_fantasy",
+        "modular_arch",
+        "environment",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_veh_iron_carriage",
+      "name": "Gothic Iron Carriage",
+      "zh_name": "暗黑铁甲马车",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "compact gothic armored iron carriage with spiked wheels and lantern, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "compact gothic armored iron carriage with spiked wheels and lantern, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1015
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "暗黑铁甲马车",
+        "gothic iron carriage",
+        "dark_fantasy",
+        "vehicle",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "df_mech_iron_lever_shrine",
+      "name": "Gothic Lever Shrine",
+      "zh_name": "暗黑铁杆机关龛",
+      "theme": "dark_fantasy",
+      "theme_zh": "暗黑奇幻",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "dungeon",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "blackened stone shrine housing a heavy iron lever and rune dial, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "blackened stone shrine housing a heavy iron lever and rune dial, dark gothic fantasy, tarnished iron, obsidian, crimson, dark stylized 3D game asset, weathered PBR, sharp silhouette, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1021
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "暗黑铁杆机关龛",
+        "gothic lever shrine",
+        "dark_fantasy",
+        "mechanism",
+        "prop",
+        "暗黑奇幻",
+        "哥特",
+        "地牢"
+      ]
+    },
+    {
+      "id": "sf_arch_bulkhead_frame",
+      "name": "Sci-Fi Bulkhead Frame",
+      "zh_name": "科幻舱门框架模块",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "modular corridor bulkhead door frame with chamfered armor trim, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "modular corridor bulkhead door frame with chamfered armor trim, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1028
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "科幻舱门框架模块",
+        "sci-fi bulkhead frame",
+        "sci_fi",
+        "modular_arch",
+        "environment",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_veh_lunar_rover",
+      "name": "Lunar Exploration Rover",
+      "zh_name": "月球六轮探测车",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "compact six-wheel pressurized lunar rover with roof radar dish, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "compact six-wheel pressurized lunar rover with roof radar dish, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1027
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "月球六轮探测车",
+        "lunar exploration rover",
+        "sci_fi",
+        "vehicle",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "sf_mech_airlock_console",
+      "name": "Airlock Control Console",
+      "zh_name": "气闸控制终端台",
+      "theme": "sci_fi",
+      "theme_zh": "太空科幻",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "sci-fi",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "industrial terminal pedestal with angled cyan screen and lock lever, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "industrial terminal pedestal with angled cyan screen and lock lever, sci-fi outpost, matte white ceramic, gunmetal, cyan, hard-surface stylized 3D game asset, clean panel lines, PBR, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1033
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "气闸控制终端台",
+        "airlock control console",
+        "sci_fi",
+        "mechanism",
+        "prop",
+        "科幻",
+        "太空",
+        "硬表面"
+      ]
+    },
+    {
+      "id": "cp_arch_neon_shutter_wall",
+      "name": "Street Kiosk Wall Module",
+      "zh_name": "赛博卷帘墙模块",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "city",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "modular street wall panel with metal roll-up shutter and pipes, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "modular street wall panel with metal roll-up shutter and pipes, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1040
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "赛博卷帘墙模块",
+        "street kiosk wall module",
+        "cyberpunk",
+        "modular_arch",
+        "environment",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_veh_cyber_moto",
+      "name": "Neon Street Superbike",
+      "zh_name": "赛博霓虹重机车",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "city",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "low-slung futuristic street superbike with chunky tires and fairing, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "low-slung futuristic street superbike with chunky tires and fairing, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1039
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "赛博霓虹重机车",
+        "neon street superbike",
+        "cyberpunk",
+        "vehicle",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "cp_mech_hack_kiosk",
+      "name": "Network Access Kiosk",
+      "zh_name": "网络骇入终端亭",
+      "theme": "cyberpunk",
+      "theme_zh": "赛博朋克",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "city",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "armored street network terminal pillar with card slot and keypad, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "armored street network terminal pillar with card slot and keypad, cyberpunk city, dark carbon, chrome, magenta and cyan, hard-surface stylized 3D game asset, worn metallic PBR, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1045
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "网络骇入终端亭",
+        "network access kiosk",
+        "cyberpunk",
+        "mechanism",
+        "prop",
+        "赛博朋克",
+        "霓虹",
+        "未来都市"
+      ]
+    },
+    {
+      "id": "sp_arch_workshop_arch",
+      "name": "Riveted Workshop Arch",
+      "zh_name": "铆钉砖石拱门段",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "modular brick and riveted iron workshop archway with gear motif, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "modular brick and riveted iron workshop archway with gear motif, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1052
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "铆钉砖石拱门段",
+        "riveted workshop arch",
+        "steampunk",
+        "modular_arch",
+        "environment",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_veh_steam_roadster",
+      "name": "Brass Steam Roadster",
+      "zh_name": "黄铜蒸汽敞篷车",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "compact brass-boiler steam roadster with spoked wheels and smokestack, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "compact brass-boiler steam roadster with spoked wheels and smokestack, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1051
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "黄铜蒸汽敞篷车",
+        "brass steam roadster",
+        "steampunk",
+        "vehicle",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sp_mech_gear_valve_stand",
+      "name": "Brass Valve Control Stand",
+      "zh_name": "黄铜齿轮阀门机关",
+      "theme": "steampunk",
+      "theme_zh": "蒸汽朋克",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "adventure",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "heavy brass control pedestal with large toothed wheel and lever, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "heavy brass control pedestal with large toothed wheel and lever, victorian steampunk, polished brass, riveted copper, leather, stylized 3D game asset, ornate mechanical PBR, bold silhouette, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1057
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "黄铜齿轮阀门机关",
+        "brass valve control stand",
+        "steampunk",
+        "mechanism",
+        "prop",
+        "蒸汽朋克",
+        "黄铜",
+        "齿轮"
+      ]
+    },
+    {
+      "id": "sl_arch_pergola_arch",
+      "name": "Eco Garden Pergola Arch",
+      "zh_name": "生态花园拱廊模块",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "curved white plaster garden pergola arch segment with bamboo slats, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "curved white plaster garden pergola arch segment with bamboo slats, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1064
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "生态花园拱廊模块",
+        "eco garden pergola arch",
+        "solarpunk",
+        "modular_arch",
+        "environment",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_veh_solar_trike",
+      "name": "Bamboo Solar Cargo Trike",
+      "zh_name": "竹木太阳能三轮车",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "streamlined three-wheel bamboo solar cargo trike with canopy panel, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "streamlined three-wheel bamboo solar cargo trike with canopy panel, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1063
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "竹木太阳能三轮车",
+        "bamboo solar cargo trike",
+        "solarpunk",
+        "vehicle",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "sl_mech_sundial_pillar",
+      "name": "Solar Irrigation Pillar",
+      "zh_name": "日晷灌溉开关柱",
+      "theme": "solarpunk",
+      "theme_zh": "太阳朋克",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "curved white ceramic control pillar with brass sun-dial switch, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "curved white ceramic control pillar with brass sun-dial switch, solarpunk eco-city, white plaster, warm bamboo, copper, stylized 3D game asset, clean bright PBR, smooth silhouette, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1069
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "日晷灌溉开关柱",
+        "solar irrigation pillar",
+        "solarpunk",
+        "mechanism",
+        "prop",
+        "太阳朋克",
+        "生态未来",
+        "明亮"
+      ]
+    },
+    {
+      "id": "cz_arch_cottage_wall",
+      "name": "Half-Timber Cottage Wall",
+      "zh_name": "童话木骨小屋墙段",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "storybook cottage wall module with cream plaster and wooden shutters, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "storybook cottage wall module with cream plaster and wooden shutters, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1076
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "童话木骨小屋墙段",
+        "half-timber cottage wall",
+        "cozy_pastoral",
+        "modular_arch",
+        "environment",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_veh_delivery_moped",
+      "name": "Pastoral Delivery Scooter",
+      "zh_name": "田园小绵羊送货车",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "retro pastel mint countryside moped with woven wicker rear basket, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "retro pastel mint countryside moped with woven wicker rear basket, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1075
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "田园小绵羊送货车",
+        "pastoral delivery scooter",
+        "cozy_pastoral",
+        "vehicle",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "cz_mech_sluice_crank",
+      "name": "Farmyard Sluice Crank",
+      "zh_name": "农庄水闸手摇机",
+      "theme": "cozy_pastoral",
+      "theme_zh": "治愈田园",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "nature",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "wooden mill switch post with painted red iron crank wheel, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "wooden mill switch post with painted red iron crank wheel, storybook pastoral, warm terracotta, pine wood, sage, cozy stylized 3D game asset, soft hand-painted matte PBR, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1081
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "农庄水闸手摇机",
+        "farmyard sluice crank",
+        "cozy_pastoral",
+        "mechanism",
+        "prop",
+        "治愈",
+        "田园",
+        "吉卜力感"
+      ]
+    },
+    {
+      "id": "ch_arch_finish_gate",
+      "name": "Party Finish-Line Arch",
+      "zh_name": "派对终点拱门块",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "modular_arch",
+      "asset_type_zh": "模块化建筑",
+      "catalog_category": "environment",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "modular pastel plastic race finish arch with checkered rounded pillars, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single modular piece, orthogonal edges, flat bottom",
+      "t2i_prompt": "modular pastel plastic race finish arch with checkered rounded pillars, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single modular piece, orthogonal edges, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1088
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "grid_snap_metric_scale",
+        "box_collider_generation",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "派对终点拱门块",
+        "party finish-line arch",
+        "chibi_party",
+        "modular_arch",
+        "environment",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_veh_bumper_kart",
+      "name": "Arcade Bumper Kart",
+      "zh_name": "派对碰碰卡丁车",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "vehicle",
+      "asset_type_zh": "载具",
+      "catalog_category": "vehicle",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "chunky chibi arcade bumper kart with star spoiler and oversized wheels, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single vehicle, symmetrical, distinct separate wheels, no base",
+      "t2i_prompt": "chunky chibi arcade bumper kart with star spoiler and oversized wheels, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, single vehicle, symmetrical, distinct separate wheels, no base, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 50,
+        "guidance_scale": 5.5,
+        "face_count": 18000,
+        "seed": 1087
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_wheels_if_drivable",
+        "align_forward_minus_z",
+        "pbr_verify"
+      ],
+      "tags": [
+        "派对碰碰卡丁车",
+        "arcade bumper kart",
+        "chibi_party",
+        "vehicle",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    },
+    {
+      "id": "ch_mech_slam_button",
+      "name": "Giant Arcade Slam Button",
+      "zh_name": "巨型街机拍拍按钮",
+      "theme": "chibi_party",
+      "theme_zh": "Q版潮玩派对",
+      "asset_type": "mechanism",
+      "asset_type_zh": "可交互机关",
+      "catalog_category": "prop",
+      "catalog_theme": "arcade",
+      "ai_suitability": "tier3_split_or_align",
+      "prompt": "oversized glossy red arcade floor button on yellow plastic base, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, compact mechanical prop, neutral closed state, flat bottom",
+      "t2i_prompt": "oversized glossy red arcade floor button on yellow plastic base, blind box arcade party, candy pastel palette, chunky forms, chibi vinyl toy 3D asset, rounded smooth matte PVC, compact mechanical prop, neutral closed state, flat bottom, 3/4 front studio view, isolated on pure white background, even diffuse lighting, no cast shadow",
+      "negative_prompt": "background, floor, ground plane, pedestal, base, plinth, cast shadow, cinematic lighting, dramatic shadow, rim light, depth of field, bokeh, watercolor brushstroke, text, watermark, multiple objects, floating debris, thin paper-like geometry, blurry, cutaway",
+      "hunyuan3d_params": {
+        "texture": true,
+        "type": "glb",
+        "octree_resolution": 384,
+        "num_inference_steps": 45,
+        "guidance_scale": 5.5,
+        "face_count": 12000,
+        "seed": 1093
+      },
+      "post_process": [
+        "decimate_to_budget",
+        "split_movable_part_or_emissive_state_swap",
+        "pivot_bottom_center"
+      ],
+      "tags": [
+        "巨型街机拍拍按钮",
+        "giant arcade slam button",
+        "chibi_party",
+        "mechanism",
+        "prop",
+        "Q版",
+        "潮玩",
+        "盲盒",
+        "派对"
+      ]
+    }
+  ]
+}
