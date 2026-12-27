@@ -240,8 +240,9 @@ def _play_godot_stage(
     duration_s: float,
     *,
     keyframe_path: Path | None = None,
+    play_profile: str = "default",
 ) -> bool:
-    """Focus the Godot WebGL iframe canvas and perform real keyboard + mouse gameplay."""
+    """Focus the Godot WebGL iframe canvas and perform genre-appropriate real keyboard + mouse gameplay."""
     iframe_loc = page.locator('iframe[title="Godot WebGL 3D 舞台"]')
     try:
         iframe_loc.wait_for(state="visible", timeout=20000)
@@ -261,54 +262,196 @@ def _play_godot_stage(
 
     # Click inside Godot canvas to give it keyboard focus
     page.mouse.click(cx, cy)
-    time.sleep(0.6)
-    # Click once more in case first click dismissed pointer lock / focus overlay
+    time.sleep(0.5)
     page.mouse.click(cx, cy)
-    time.sleep(0.4)
+    time.sleep(0.35)
 
     t_end = time.monotonic() + max(3.0, duration_s)
     captured_kf = False
-    actions = [
-        ("KeyW", 1.8, True),
-        ("KeyD", 1.2, False),
-        ("KeyW", 1.6, True),
-        ("KeyA", 1.3, False),
-        ("KeyW", 1.8, True),
-        ("KeyS", 1.1, False),
-        ("KeyD", 1.4, True),
-        ("KeyW", 1.6, False),
-    ]
     step = 0
-    while time.monotonic() < t_end:
-        key, hold_s, do_jump = actions[step % len(actions)]
-        remain = t_end - time.monotonic()
-        if remain <= 0.2:
-            break
-        hold = min(hold_s, remain)
-        page.keyboard.down(key)
-        if do_jump and hold > 0.6:
-            time.sleep(0.35)
-            page.keyboard.press("Space")
-            time.sleep(max(0.1, hold - 0.35))
-        else:
-            time.sleep(hold)
-        page.keyboard.up(key)
 
-        # Gentle camera drag or lateral mouse motion
-        if step % 2 == 0 and time.monotonic() < t_end - 0.5:
-            dx = 90 if (step % 4 == 0) else -90
-            page.mouse.move(cx, cy)
-            page.mouse.down(button="right")
-            page.mouse.move(cx + dx, cy - 15, steps=10)
-            page.mouse.up(button="right")
-            time.sleep(0.25)
+    if play_profile == "racing":
+        # Continuous throttle + corner steering + handbrake drift bursts
+        page.keyboard.down("KeyW")
+        try:
+            maneuvers = [
+                (None, 1.4, False),
+                ("KeyD", 1.1, True),
+                (None, 1.3, False),
+                ("KeyA", 1.1, True),
+                ("KeyD", 0.9, False),
+                (None, 1.4, False),
+                ("KeyA", 1.2, True),
+            ]
+            while time.monotonic() < t_end:
+                steer, hold_s, drift = maneuvers[step % len(maneuvers)]
+                remain = t_end - time.monotonic()
+                if remain <= 0.2:
+                    break
+                hold = min(hold_s, remain)
+                if steer:
+                    page.keyboard.down(steer)
+                if drift and hold > 0.5:
+                    page.keyboard.down("Space")
+                    time.sleep(min(0.75, hold * 0.65))
+                    page.keyboard.up("Space")
+                    time.sleep(max(0.1, hold - min(0.75, hold * 0.65)))
+                else:
+                    time.sleep(hold)
+                if steer:
+                    page.keyboard.up(steer)
+                if keyframe_path is not None and not captured_kf and step >= 2:
+                    keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(keyframe_path), full_page=False)
+                    captured_kf = True
+                    print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
+                step += 1
+        finally:
+            page.keyboard.up("KeyW")
+    elif play_profile == "roguelite":
+        # Circle-strafe kiting + Space dash-nova + Digit1/Digit2 for 3-choice level-up cards
+        strafe = [
+            (("KeyW", "KeyD"), 1.5, True),
+            (("KeyS", "KeyD"), 1.4, False),
+            (("KeyS", "KeyA"), 1.5, True),
+            (("KeyW", "KeyA"), 1.4, False),
+            (("KeyW",), 1.3, True),
+            (("KeyD",), 1.2, False),
+        ]
+        while time.monotonic() < t_end:
+            keys, hold_s, dash = strafe[step % len(strafe)]
+            remain = t_end - time.monotonic()
+            if remain <= 0.2:
+                break
+            hold = min(hold_s, remain)
+            for k in keys:
+                page.keyboard.down(k)
+            if dash and hold > 0.5:
+                time.sleep(0.35)
+                page.keyboard.press("Space")
+                time.sleep(max(0.1, hold - 0.35))
+            else:
+                time.sleep(hold)
+            for k in keys:
+                page.keyboard.up(k)
+            # Periodically select upgrade card 1 or 2 if level-up modal is open
+            if step % 2 == 1:
+                page.keyboard.press("Digit1" if (step % 4 == 1) else "Digit2")
+                time.sleep(0.15)
+            if keyframe_path is not None and not captured_kf and step >= 2:
+                keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(keyframe_path), full_page=False)
+                captured_kf = True
+                print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
+            step += 1
+    elif play_profile == "brawler":
+        # Aggressive arena movement + charged Space shockwave slams
+        brawl = [
+            ("KeyW", 1.1, 0.5),
+            ("KeyD", 1.0, 0.0),
+            ("KeyS", 1.1, 0.55),
+            ("KeyA", 1.1, 0.45),
+            ("KeyW", 1.2, 0.5),
+            ("KeyD", 1.0, 0.45),
+        ]
+        while time.monotonic() < t_end:
+            key, hold_s, charge_s = brawl[step % len(brawl)]
+            remain = t_end - time.monotonic()
+            if remain <= 0.2:
+                break
+            hold = min(hold_s, remain)
+            page.keyboard.down(key)
+            if charge_s > 0 and hold > charge_s + 0.15:
+                time.sleep(0.2)
+                page.keyboard.down("Space")
+                time.sleep(charge_s)
+                page.keyboard.up("Space")
+                time.sleep(max(0.1, hold - charge_s - 0.2))
+            else:
+                time.sleep(hold)
+            page.keyboard.up(key)
+            if keyframe_path is not None and not captured_kf and step >= 2:
+                keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(keyframe_path), full_page=False)
+                captured_kf = True
+                print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
+            step += 1
+    elif play_profile == "platformer":
+        # Forward momentum + timed variable-height jumps + Shift air-dash
+        hops = [
+            ("KeyW", 1.5, 0.30, False),
+            ("KeyW", 1.4, 0.32, True),
+            ("KeyD", 0.7, 0.0, False),
+            ("KeyW", 1.6, 0.30, False),
+            ("KeyA", 0.7, 0.22, False),
+            ("KeyW", 1.5, 0.32, True),
+        ]
+        while time.monotonic() < t_end:
+            key, hold_s, jump_hold, air_dash = hops[step % len(hops)]
+            remain = t_end - time.monotonic()
+            if remain <= 0.2:
+                break
+            hold = min(hold_s, remain)
+            page.keyboard.down(key)
+            if jump_hold > 0 and hold > jump_hold + 0.25:
+                time.sleep(0.25)
+                page.keyboard.down("Space")
+                time.sleep(jump_hold)
+                page.keyboard.up("Space")
+                if air_dash:
+                    time.sleep(0.12)
+                    page.keyboard.press("ShiftLeft")
+                time.sleep(max(0.1, hold - jump_hold - 0.4))
+            else:
+                time.sleep(hold)
+            page.keyboard.up(key)
+            if keyframe_path is not None and not captured_kf and step >= 2:
+                keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(keyframe_path), full_page=False)
+                captured_kf = True
+                print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
+            step += 1
+    else:
+        actions = [
+            ("KeyW", 1.8, True),
+            ("KeyD", 1.2, False),
+            ("KeyW", 1.6, True),
+            ("KeyA", 1.3, False),
+            ("KeyW", 1.8, True),
+            ("KeyS", 1.1, False),
+            ("KeyD", 1.4, True),
+            ("KeyW", 1.6, False),
+        ]
+        while time.monotonic() < t_end:
+            key, hold_s, do_jump = actions[step % len(actions)]
+            remain = t_end - time.monotonic()
+            if remain <= 0.2:
+                break
+            hold = min(hold_s, remain)
+            page.keyboard.down(key)
+            if do_jump and hold > 0.6:
+                time.sleep(0.35)
+                page.keyboard.press("Space")
+                time.sleep(max(0.1, hold - 0.35))
+            else:
+                time.sleep(hold)
+            page.keyboard.up(key)
 
-        if keyframe_path is not None and not captured_kf and step >= 2:
-            keyframe_path.parent.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(keyframe_path), full_page=False)
-            captured_kf = True
-            print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
-        step += 1
+            # Gentle camera drag or lateral mouse motion
+            if step % 2 == 0 and time.monotonic() < t_end - 0.5:
+                dx = 90 if (step % 4 == 0) else -90
+                page.mouse.move(cx, cy)
+                page.mouse.down(button="right")
+                page.mouse.move(cx + dx, cy - 15, steps=10)
+                page.mouse.up(button="right")
+                time.sleep(0.25)
+
+            if keyframe_path is not None and not captured_kf and step >= 2:
+                keyframe_path.parent.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(keyframe_path), full_page=False)
+                captured_kf = True
+                print(f"[play] Captured gameplay keyframe -> {keyframe_path.name}", flush=True)
+            step += 1
 
     if keyframe_path is not None and not captured_kf:
         keyframe_path.parent.mkdir(parents=True, exist_ok=True)
@@ -808,7 +951,12 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
             if play_s > 0:
                 tl.mark("realtime", f"{t_label}_gameplay")
                 kf = keyframe_path if t_idx == len(turns) else None
-                _play_godot_stage(page, play_s, keyframe_path=kf)
+                _play_godot_stage(
+                    page,
+                    play_s,
+                    keyframe_path=kf,
+                    play_profile=str(turn.get("play_profile") or cfg.get("play_profile") or "default"),
+                )
 
         tl.mark("realtime", "ending_hold")
         time.sleep(1.2)
