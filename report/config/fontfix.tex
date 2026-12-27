@@ -1,0 +1,4 @@
+% Suppress harmless xeCJK Script=CJK fallback warning on Fandol fonts.
+\AddToHook{package/xeCJK/after}{%
+  \defaultCJKfontfeatures{Script=CustomDefault}%
+}

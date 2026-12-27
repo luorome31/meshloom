@@ -1,0 +1,142 @@
+% ============================================================================
+% Meshloom 课程项目报告样式配置（XeLaTeX + ctexart + FandolSong + TeX Gyre Termes）
+% ============================================================================
+\usepackage[a4paper,top=1.85cm,bottom=1.85cm,left=1.9cm,right=1.9cm,headheight=19pt,footskip=22pt]{geometry}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+\graphicspath{{./}{figures/}{screenshots/}}
+
+% 英文与数字统一采用 TeX Gyre Termes（Times 风格），中文保持 FandolSong 宋体
+\setmainfont{texgyretermes-regular.otf}[
+  BoldFont = texgyretermes-bold.otf,
+  ItalicFont = texgyretermes-italic.otf,
+  BoldItalicFont = texgyretermes-bolditalic.otf
+]
+\setmathfont{texgyretermes-math.otf}
+
+% 行内命令、文件名、资产 ID 与变量名也统一采用 Times 风格
+\setmonofont{texgyretermes-regular.otf}[
+  BoldFont = texgyretermes-bold.otf,
+  ItalicFont = texgyretermes-italic.otf,
+  BoldItalicFont = texgyretermes-bolditalic.otf
+]
+
+% 学术低饱和色板（呼应 Meshloom 工作室靛蓝/青灰视觉风格）
+\definecolor{mlIndigo}{RGB}{59,91,146}
+\definecolor{mlTeal}{RGB}{42,123,123}
+\definecolor{mlAmber}{RGB}{186,116,42}
+\definecolor{mlSlate}{RGB}{74,85,104}
+\definecolor{mlSoftBg}{RGB}{246,248,252}
+\definecolor{mlWarmBg}{RGB}{254,250,242}
+\definecolor{mlTealBg}{RGB}{242,249,249}
+\definecolor{mlBorder}{RGB}{198,207,221}
+
+\hypersetup{
+  hypertexnames = false,
+  colorlinks = true,
+  linkcolor = mlIndigo,
+  citecolor = mlTeal,
+  urlcolor = mlIndigo,
+  pdftitle = {Meshloom：面向 3D 游戏创作的智能体工作室}
+}
+
+% 正文排版：五号（10.5pt，由 documentclass zihao=5 指定）、1.18 倍行距、首行缩进两字
+\setstretch{1.18}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.32em plus 0.10em minus 0.05em}
+\setlength{\emergencystretch}{2.5em}
+
+% 浮动体排版：避免大块空白与孤立图页
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.82}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% 图注与子图注
+\captionsetup{
+  font = footnotesize,
+  labelfont = bf,
+  labelsep = space,
+  skip = 4pt
+}
+\captionsetup[sub]{
+  font = footnotesize,
+  labelfont = normalfont,
+  skip = 2pt
+}
+
+% 列表规范：全角括号编号“（1）（2）（3）”，编号后不加顿号或圆点
+\setlist{itemsep=0.28em, parsep=0.08em, topsep=0.35em, partopsep=0pt}
+\setlist[itemize]{leftmargin=1.8em}
+\setlist[enumerate]{label=（\arabic*）, leftmargin=2.9em, labelsep=0.2em}
+
+% 章节标题：加粗宋体，层次克制清晰
+\ctexset{
+  section = {
+    format = \large\bfseries\raggedright,
+    beforeskip = 1.15ex plus 0.25ex minus 0.15ex,
+    afterskip = 0.55ex plus 0.15ex
+  },
+  subsection = {
+    format = \normalsize\bfseries\raggedright,
+    beforeskip = 0.85ex plus 0.15ex minus 0.1ex,
+    afterskip = 0.40ex plus 0.1ex
+  }
+}
+
+% 页眉页脚：左课程名、右项目简称、页脚居中页码
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{mlSlate} \coursename}
+\fancyhead[R]{\footnotesize\color{mlSlate} \shorttitle}
+\fancyfoot[C]{\footnotesize\color{mlSlate} \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{mlBorder}\leaders\hrule height \headrulewidth\hfill}}
+
+% 首页无页眉线但保留页码
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \fancyfoot[C]{\footnotesize\color{mlSlate} \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% 简洁摘要盒（仅用于首页简短摘要）
+\newenvironment{abstractbox}{%
+  \vspace{0.25em}%
+  \begin{center}
+  \begin{minipage}{0.96\textwidth}
+  \small\setlength{\parindent}{2em}%
+  \noindent\textbf{摘要：}%
+}{%
+  \end{minipage}
+  \end{center}
+  \vspace{0.35em}%
+}
+
+% 表格列类型：左对齐自适应列
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% 参考文献字体微调
+\renewcommand{\bibfont}{\footnotesize}
+\setlength{\bibsep}{2pt plus 1pt}

@@ -19,3 +19,13 @@ desktop/out/
 *.log
 pipelines/outputs/
 pipelines/demos/
+docs/report_figures/
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.out
+report/*.toc
+report/*.xdv
+report/*.synctex.gz
