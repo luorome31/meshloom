@@ -502,18 +502,21 @@ export function App() {
             blocks: [...prev.blocks, { kind: 'pitch', id: nid('blk'), card }],
             stage: card.requires_approval ? '等待你确认方案…' : prev.stage,
           }));
-          if (card.requires_approval || formalTitle) {
+          const shouldSyncTitle = Boolean(
+            formalTitle && !projectRef.current?.current_version,
+          );
+          if (card.requires_approval || shouldSyncTitle) {
             setProject((prev) =>
               prev && prev.id === pid
                 ? {
                     ...prev,
-                    ...(formalTitle ? { title: formalTitle } : {}),
+                    ...(shouldSyncTitle && formalTitle ? { title: formalTitle } : {}),
                     ...(card.requires_approval ? { pending_approval: card } : {}),
                   }
                 : prev,
             );
           }
-          if (formalTitle) {
+          if (shouldSyncTitle && formalTitle) {
             setProjects((prev) =>
               prev.map((item) => (item.id === pid ? { ...item, title: formalTitle } : item)),
             );

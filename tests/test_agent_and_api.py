@@ -892,9 +892,38 @@ def test_project_title_sync_from_propose_plan_and_godot_config(
     assert _sync_project_title(store, pid2, extracted, force=False) == "星际跃迁前哨站"
     assert store.get_record(pid2)["title"] == "星际跃迁前哨站"
 
-    # Non-forced sync does not overwrite an already-synced formal title
-    assert _sync_project_title(store, pid2, "另一个名字", force=False) is None
+    # Non-forced sync (including Turn 2 sub-task propose_plan) does not overwrite formal title
+    assert _sync_project_title(store, pid2, "子任务：终极神器", force=False) is None
     assert store.get_record(pid2)["title"] == "星际跃迁前哨站"
-    # Forced sync (e.g., from propose_plan) updates and truncates to 80 chars
+    # Forced sync truncates to 80 chars
     long_title = "星" * 100
     assert len(_sync_project_title(store, pid2, long_title, force=True) or "") == 80
+
+    # 3. Follow-up chat image_b64 saves into media/ and updates record['reference_image']
+    import base64
+    import struct
+    import zlib
+
+    def _tiny_png_b64() -> str:
+        raw = b"\x00\xff\xff\xff"
+        def _chunk(tag: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+        png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(raw)) + _chunk(b"IEND", b"")
+        return base64.b64encode(png).decode("ascii")
+
+    chat_res = s.client.post(
+        f"/api/projects/{pid}/chat",
+        json={"message": "用这张图生成 3D 神器", "image_b64": _tiny_png_b64()},
+    )
+    assert chat_res.status_code == 200, chat_res.text
+    _read_sse(s.client, pid, stop_types=("pitch_card", "run_done"))
+    st = s.client.get(f"/api/projects/{pid}").json()
+    assert st["reference_image"] is not None
+    assert (store.media_dir(pid) / st["reference_image"]).is_file()
+    # Turn 2 pitch card must NOT overwrite Turn 1 formal game title
+    if st.get("pending_approval"):
+        s.client.post(f"/api/projects/{pid}/approve", json={"approved": True})
+        _read_sse(s.client, pid, stop_types="run_done")
+    st_after = s.client.get(f"/api/projects/{pid}").json()
+    assert st_after["title"] == pitch["title"][:80]

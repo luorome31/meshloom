@@ -458,7 +458,7 @@ class AgentRunner:
         history.append(user_history)
         self.store.save_history(pid, history)
 
-        if image_filename and not record.get("reference_image"):
+        if image_filename:
             self.store.update_fields(pid, reference_image=image_filename)
 
         self.publish(pid, {"type": "run_start", "run_id": run_id})
@@ -897,7 +897,7 @@ class AgentRunner:
                 self.publish(pid, end_event)
 
                 if name == "propose_plan" and data.get("title"):
-                    _sync_project_title(self.store, pid, str(data.get("title")), force=True)
+                    _sync_project_title(self.store, pid, str(data.get("title")), force=False)
                     state["pitch_card"] = {
                         "title": data.get("title"),
                         "pitch": data.get("pitch"),

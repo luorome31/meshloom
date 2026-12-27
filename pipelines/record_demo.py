@@ -682,11 +682,34 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
                 img_path = Path(attach_img)
                 if not img_path.is_absolute():
                     img_path = (ROOT / img_path).resolve()
-                file_input = page.locator(
-                    'input[type="file"][accept="image/png,image/jpeg,image/webp,image/gif"]'
-                ).first
-                file_input.set_input_files(str(img_path))
-                print(f"[{exp_id}] [{t_label}] Attached reference image: {img_path.name}", flush=True)
+                if not img_path.is_file():
+                    raise RuntimeError(f"Reference image not found: {img_path}")
+                ext = img_path.suffix.lower()
+                mime_map = {
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".webp": "image/webp",
+                    ".gif": "image/gif",
+                }
+                mime_type = mime_map.get(ext, "image/png")
+                payload = {
+                    "name": img_path.name,
+                    "mimeType": mime_type,
+                    "buffer": img_path.read_bytes(),
+                }
+                ref_btn = page.locator('button:has-text("参考图")').first
+                ref_btn.wait_for(state="visible", timeout=10000)
+                with page.expect_file_chooser(timeout=8000) as fc_info:
+                    ref_btn.click()
+                fc_info.value.set_files(payload)
+                # Confirm thumbnail preview chip actually appeared in Composer before sending
+                rm_chip = page.locator('button[aria-label="移除参考图"]').first
+                rm_chip.wait_for(state="visible", timeout=8000)
+                print(
+                    f"[{exp_id}] [{t_label}] Attached reference image (chip verified): {img_path.name}",
+                    flush=True,
+                )
                 time.sleep(1.5)
 
             if t_idx == 1:
