@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="128" viewBox="0 0 1200 128"
+     role="img" aria-labelledby="title desc">
+  <title id="title">02 快速开始：三步启动本地 3D 游戏工作室</title>
+  <desc id="desc">章节标题：介绍安装依赖、下载 Godot 4.4 与一键启动 Meshloom 桌面工作室的最短路径。</desc>
+
+  <rect width="1200" height="128" rx="18" fill="#090a0c"/>
+  <rect x="1" y="1" width="1198" height="126" rx="17" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.4"/>
+  <rect x="28" y="30" width="6" height="68" rx="3" fill="#34d399"/>
+
+  <text x="56" y="54" fill="#34d399"
+        font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="18" font-weight="700" letter-spacing="1.4">02 · QUICKSTART</text>
+  <text x="56" y="98" fill="#f1f2f4"
+        font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+        font-size="40" font-weight="800">三步启动本地 3D 创作工作室</text>
+
+  <g transform="translate(1108 38)" stroke="#34d399" stroke-opacity="0.6" stroke-width="2" fill="none">
+    <path d="M 0 14 L 0 0 L 14 0"/>
+    <path d="M 38 0 L 52 0 L 52 14"/>
+    <path d="M 0 38 L 0 52 L 14 52"/>
+    <path d="M 38 52 L 52 52 L 52 38"/>
+    <path d="M 18 18 L 36 26 L 18 34 Z" fill="#34d399" stroke="none"/>
+  </g>
+</svg>

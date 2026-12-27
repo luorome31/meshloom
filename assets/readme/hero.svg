@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="360" viewBox="0 0 1200 360"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Meshloom — 面向 3D 游戏创作的智能体工作室</title>
+  <desc id="desc">Meshloom 首页视觉：左侧展示项目名称、中文价值主张与核心特性胶囊，右侧以三栏工作台与 3D 线框视口示意从自然语言描述到可玩 Godot 4.4 WebGL 游戏的闭环。</desc>
+
+  <defs>
+    <pattern id="studio-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="indigo-glow" cx="76%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#090a0c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cube-top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="cube-left" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#312e81" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="cube-right" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#171a21" stop-opacity="0.22"/>
+    </linearGradient>
+    <clipPath id="card-clip">
+      <rect width="1200" height="360" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip)">
+    <rect width="1200" height="360" fill="#090a0c"/>
+    <rect x="690" y="0" width="510" height="360" fill="url(#studio-grid)"/>
+    <rect width="1200" height="360" fill="url(#indigo-glow)"/>
+    <rect x="1" y="1" width="1198" height="358" rx="23" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5"/>
+  </g>
+
+  <!-- Project-native motif: 3D viewport corner brackets -->
+  <g id="viewport-brackets" stroke="#6366f1" stroke-opacity="0.55" stroke-width="2" fill="none">
+    <path d="M 32 48 L 32 30 L 50 30"/>
+    <path d="M 1150 30 L 1168 30 L 1168 48"/>
+    <path d="M 32 312 L 32 330 L 50 330"/>
+    <path d="M 1150 330 L 1168 330 L 1168 312"/>
+  </g>
+
+  <!-- Left column: Identity & plain-language value -->
+  <g id="title-block" transform="translate(64 56)">
+    <!-- Meshloom woven-cube studio mark + category eyebrow -->
+    <rect x="0" y="0" width="38" height="38" rx="10" fill="#6366f1"/>
+    <path d="M 19 8 L 29 14 L 29 24 L 19 30 L 9 24 L 9 14 Z" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M 9 14 L 19 20 L 29 14 M 19 20 L 19 30" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
+
+    <text x="52" y="25" fill="#818cf8"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="18" font-weight="600" letter-spacing="1.4">3D GAME AGENT STUDIO · GODOT 4.4</text>
+
+    <!-- Main project title -->
+    <text x="0" y="114" fill="#f1f2f4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+          font-size="64" font-weight="800" letter-spacing="-1">Meshloom</text>
+
+    <!-- Plain-language value proposition -->
+    <text x="0" y="162" fill="#d4d7e0"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+          font-size="24" font-weight="500">说一句中文玩法，或贴一张参考图</text>
+    <text x="0" y="196" fill="#a3a7b3"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+          font-size="22" font-weight="400">Agent 自动写工程、生 3D 模型、构建自检，右侧即点即玩</text>
+
+    <!-- Three concise factual studio pills -->
+    <g transform="translate(0 224)">
+      <rect x="0" y="0" width="184" height="38" rx="19" fill="#121419" stroke="#6366f1" stroke-opacity="0.55" stroke-width="1.2"/>
+      <circle cx="20" cy="19" r="4.5" fill="#818cf8"/>
+      <text x="34" y="25" fill="#e2e5ef"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+            font-size="18" font-weight="600">151 内置 3D 资产</text>
+
+      <rect x="198" y="0" width="176" height="38" rx="19" fill="#121419" stroke="#fbbf24" stroke-opacity="0.50" stroke-width="1.2"/>
+      <circle cx="218" cy="19" r="4.5" fill="#fbbf24"/>
+      <text x="232" y="25" fill="#e2e5ef"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+            font-size="18" font-weight="600">实时图/文生 3D</text>
+
+      <rect x="388" y="0" width="188" height="38" rx="19" fill="#121419" stroke="#34d399" stroke-opacity="0.50" stroke-width="1.2"/>
+      <circle cx="408" cy="19" r="4.5" fill="#34d399"/>
+      <text x="422" y="25" fill="#e2e5ef"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+            font-size="18" font-weight="600">沙箱构建与自检</text>
+    </g>
+  </g>
+
+  <!-- Right column: Native 3D Studio Viewport & Agent Loop schematic -->
+  <g id="studio-viewport-schematic" transform="translate(716 48)">
+    <!-- Outer studio window frame -->
+    <rect x="0" y="0" width="424" height="264" rx="16" fill="#121419" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.4"/>
+    <!-- Window top bar -->
+    <path d="M 16 0 L 408 0 Q 424 0 424 16 L 424 40 L 0 40 L 0 16 Q 0 0 16 0 Z" fill="#171a21"/>
+    <line x1="0" y1="40" x2="424" y2="40" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1"/>
+    <circle cx="22" cy="20" r="5" fill="#fb7185" fill-opacity="0.75"/>
+    <circle cx="40" cy="20" r="5" fill="#fbbf24" fill-opacity="0.75"/>
+    <circle cx="58" cy="20" r="5" fill="#34d399" fill-opacity="0.75"/>
+    <text x="82" y="25" fill="#a3a7b3"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="16" font-weight="600">v7 · 12bb59f</text>
+    <!-- HARNESS_READY badge -->
+    <rect x="266" y="8" width="144" height="24" rx="12" fill="#059669" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.6" stroke-width="1"/>
+    <circle cx="281" cy="20" r="4" fill="#34d399"/>
+    <text x="292" y="25" fill="#a7f3d0"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="14" font-weight="600">WebGL READY</text>
+
+    <!-- Left mini pane: Chat + Plan Gate -->
+    <rect x="14" y="54" width="166" height="196" rx="10" fill="#0c0e11" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+    <text x="26" y="79" fill="#c7d2fe"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+          font-size="18" font-weight="700">Agent 对话流</text>
+    <!-- Prompt bubble -->
+    <rect x="24" y="92" width="146" height="44" rx="8" fill="#171a21" stroke="#6366f1" stroke-opacity="0.4" stroke-width="1"/>
+    <text x="34" y="112" fill="#f1f2f4"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
+          font-size="16">接入金晶巨龙圣像</text>
+    <text x="34" y="130" fill="#818cf8"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="14">+ ref_image.png</text>
+    <!-- Tool status lines -->
+    <circle cx="32" cy="158" r="4" fill="#fbbf24"/>
+    <text x="44" y="163" fill="#d4d7e0"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="15">propose_plan</text>
+    <circle cx="32" cy="184" r="4" fill="#818cf8"/>
+    <text x="44" y="189" fill="#d4d7e0"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="15">generate_3d</text>
+    <circle cx="32" cy="210" r="4" fill="#34d399"/>
+    <text x="44" y="215" fill="#d4d7e0"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="15">build_verify</text>
+    <text x="26" y="239" fill="#6c7080"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="14">0 console errors</text>
+
+    <!-- Right mini pane: 3D Stage Viewport -->
+    <rect x="192" y="54" width="218" height="196" rx="10" fill="#0b0d12" stroke="#6366f1" stroke-opacity="0.35" stroke-width="1.2"/>
+    <text x="206" y="79" fill="#a3a7b3"
+          font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+          font-size="16" font-weight="600">3D STAGE · 60 FPS</text>
+
+    <!-- Isometric 3D mesh cube + ground collider ring -->
+    <g transform="translate(301 154)">
+      <!-- Ground plane ellipse / collider footprint -->
+      <ellipse cx="0" cy="48" rx="68" ry="20" fill="#6366f1" fill-opacity="0.10" stroke="#6366f1" stroke-opacity="0.40" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <!-- Isometric 3D asset cube -->
+      <polygon points="0,-54 46,-28 0,-2 -46,-28" fill="url(#cube-top)" stroke="#c7d2fe" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon points="-46,-28 0,-2 0,48 -46,22" fill="url(#cube-left)" stroke="#818cf8" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon points="46,-28 0,-2 0,48 46,22" fill="url(#cube-right)" stroke="#34d399" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Inner mesh wireframe diagonals -->
+      <line x1="-46" y1="-28" x2="0" y2="48" stroke="#818cf8" stroke-opacity="0.35" stroke-width="1"/>
+      <line x1="46" y1="-28" x2="0" y2="48" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/>
+      <!-- Anchor node dots -->
+      <circle cx="0" cy="-54" r="3.5" fill="#f1f2f4"/>
+      <circle cx="0" cy="-2" r="3.5" fill="#fbbf24"/>
+      <circle cx="0" cy="48" r="3.5" fill="#34d399"/>
+    </g>
+
+    <!-- XYZ Axis Triad (bottom-left of 3D stage) -->
+    <g transform="translate(216 226)">
+      <line x1="0" y1="0" x2="0" y2="-24" stroke="#34d399" stroke-width="2"/>
+      <text x="-5" y="-28" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">Y</text>
+      <line x1="0" y1="0" x2="24" y2="8" stroke="#fb7185" stroke-width="2"/>
+      <text x="27" y="13" fill="#fb7185" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">X</text>
+      <line x1="0" y1="0" x2="-16" y2="12" stroke="#818cf8" stroke-width="2"/>
+      <text x="-28" y="18" fill="#818cf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">Z</text>
+    </g>
+  </g>
+</svg>
