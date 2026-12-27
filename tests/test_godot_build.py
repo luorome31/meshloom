@@ -123,3 +123,12 @@ def test_starters_listing_if_present_and_metadata_parsing(
             "tags": ["冒险", "3D"],
         }
     ]
+
+
+def test_asset_kit_defines_collision_and_3c_gait_helpers() -> None:
+    src = (REPO_ROOT / "templates" / "godot-base" / "scripts" / "asset_kit.gd").read_text(
+        encoding="utf-8"
+    )
+    assert "static func add_box_collider(" in src
+    assert "static func animate_character(" in src
+    assert "static func add_blob_shadow(" in src

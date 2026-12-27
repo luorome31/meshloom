@@ -594,12 +594,18 @@ class AgentRunner:
 2. 优先使用 search_assets 搜索内置素材库（含 CC0 精选与主题 3D 资产），再用 import_asset 导入到 res://assets/models/；尽量少用粗糙纯几何体，让游戏画面精致统一。
 3. 只有用户上传了自定义参考图或明确要求生成自定义 3D 模型时，才调用 generate_3d_asset；不要为了普通素材消耗 3D 生成点数。
 4. 当 auto_approve_plan 为 false 时：若本工程尚未完成首次构建，拿到素材列表后**优先先调用 propose_plan** 生成紧凑方案卡片并等待用户确认，确认后再导入素材与编写代码；即将调用 generate_3d_asset 生成新 3D 模型前也必须先调用 propose_plan 确认。
-5. 保持代码精简高效：将 `scripts/main.gd` 控制在 **220–340 行**，直接复用 `AssetKit` 仅有的 5 个静态方法（无需读取 `asset_kit.gd`）：
+5. 保持代码精简高效：将 `scripts/main.gd` 控制在 **240–380 行**，直接复用 `AssetKit` 的 8 个静态方法（无需读取 `asset_kit.gd`）：
    - `AssetKit.load_glb(res_path: String, target_height: float = 1.6, yaw_deg: float = 0.0) -> Node3D`（自动缩放高度并将底部对齐 y=0）
+   - `AssetKit.add_box_collider(node: Node3D, shrink: float = 0.85) -> StaticBody3D`（自动合并局部 AABB 挂载实心静态盒碰撞体，彻底杜绝建筑/障碍物穿模；可穿行的拱门本体勿套整块盒，改给左右门柱加碰撞）
+   - `AssetKit.animate_character(visual: Node3D, move_ratio: float, on_floor: bool, time_sec: float, vy: float = 0.0, turn_rate: float = 0.0) -> void`（驱动呼吸、步态起伏摇摆 waddle、前倾侧倾与起跳拉伸/落地挤压，尤其适配无骨骼动画的 `nailong.glb`）
+   - `AssetKit.add_blob_shadow(parent: Node3D, radius: float = 0.65) -> MeshInstance3D`（在角色脚底加柔和落点投影圆）
    - `AssetKit.find_animation_player(root: Node) -> AnimationPlayer`
    - `AssetKit.play_best_anim(ap: AnimationPlayer, keywords: Array, loop: bool = true) -> String`
    - `AssetKit.make_procedural_sfx(kind: String) -> AudioStreamWAV`（支持 `"pickup"/"jump"/"hit"/"win"/"lose"/"click"/"engine"`）
    - `AssetKit.setup_stylized_environment(parent: Node3D, preset: String = "sunny") -> WorldEnvironment`
+   **硬性物理与 3C 规范**：
+   - 玩家与主要可移动单位**必须使用 `CharacterBody3D` + `CapsuleShape3D` + `move_and_slide()`**，严禁靠直接修改 `position += ...` 绕过碰撞；场景中所有实心建筑、柱子、墙体、树木、巨石、摊位、祭坛底座摆放后**必须调用 `AssetKit.add_box_collider(node, 0.85)`** 保证碰撞沿墙滑动不穿模；
+   - 水平速度用 `move_toward` 做惯性起步加速与干脆刹车、朝向用 `lerp_angle` 平滑转身、相机用 `lerp` 阻尼跟随，并每帧调用 `AssetKit.animate_character(...)`（有骨骼动画时同步 `play_best_anim`），彻底告别刚体木头人平移。
    不要调用任何不存在的 `AssetKit` 方法，不要 `preload` 不存在的 `.tscn`，严格使用 GDScript `func` 语法。后续增量迭代优先使用 `patch_project_file` 局部修改。每次编辑或导入文件后**必须立即调用 `build_and_verify`** 提交版本与构建验证（若报错最多自动修复 3 轮；一旦 `build_and_verify` 返回 `ok=true` 且截图主体清晰可见，最多再做 1 次视觉微调即可直接回复用户结束本轮，切勿反复重建）。
 6. 工程根目录 res:// 对应 work/ 目录。主场景 res://scenes/main.tscn 通过 Autoload `HarnessBridge` 自动在首帧打印以 "HARNESS_READY" 开头的标记，并可复用 `AssetKit`（scripts/asset_kit.gd）进行 GLB 归一化加载、骨骼动画播放、程序音效与环境灯光设置。
 7. 目标平台是 Godot 4.4.1 GL Compatibility 渲染器 + 单线程 Web 导出（导出预设名 "Web"），不要依赖外部网络资源、原生插件或 GDScript 之外的运行时。

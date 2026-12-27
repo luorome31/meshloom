@@ -4,6 +4,9 @@ extends RefCounted
 ##
 ## 典型用法：
 ##   var hero := AssetKit.load_glb("res://assets/models/knight.glb", 1.7, 0.0)
+##   AssetKit.add_box_collider(prop_node, 0.85)
+##   AssetKit.animate_character(hero, move_ratio, is_on_floor(), t, velocity.y, turn_rate)
+##   AssetKit.add_blob_shadow(player_body, 0.65)
 ##   var ap := AssetKit.find_animation_player(hero)
 ##   AssetKit.play_best_anim(ap, ["idle"])
 ##   AssetKit.setup_stylized_environment(self, "sunny")
@@ -127,6 +130,135 @@ static func _transform_aabb(xf: Transform3D, aabb: AABB) -> AABB:
 		min_v = Vector3(minf(min_v.x, p.x), minf(min_v.y, p.y), minf(min_v.z, p.z))
 		max_v = Vector3(maxf(max_v.x, p.x), maxf(max_v.y, p.y), maxf(max_v.z, p.z))
 	return AABB(min_v, max_v - min_v)
+
+
+# ============================================================
+# 1b. 自动物理碰撞、3C 程序化步态与脚底落点阴影
+# ============================================================
+
+## 为任意 load_glb 加载的建筑/树木/巨石/道具节点自动挂载精准贴合的 StaticBody3D 盒形碰撞体：
+## - 自动合并节点下所有 MeshInstance3D / VisualInstance3D 的局部 AABB
+## - 默认 shrink=0.85 略微内缩防止空气墙过宽，同时避免人物穿模
+## - 注意：需要玩家穿行的拱门/城门本体不要直接套整块盒碰撞，可单独为左右门柱加碰撞体
+static func add_box_collider(node: Node3D, shrink: float = 0.85) -> StaticBody3D:
+	if node == null:
+		return null
+	var has := false
+	var merged := AABB()
+	for child in node.get_children():
+		var info := _collect_aabb(child, Transform3D.IDENTITY)
+		if bool(info[0]):
+			if has:
+				merged = merged.merge(info[1] as AABB)
+			else:
+				merged = info[1] as AABB
+				has = true
+	if not has or merged.size.length_squared() < 0.0001:
+		return null
+	var s := clampf(shrink, 0.25, 1.0)
+	var box_size := Vector3(
+		maxf(merged.size.x * s, 0.15),
+		maxf(merged.size.y * s, 0.15),
+		maxf(merged.size.z * s, 0.15)
+	)
+	var body := StaticBody3D.new()
+	body.name = "AutoCollider"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = box_size
+	shape.shape = box
+	shape.position = merged.get_center()
+	body.add_child(shape)
+	node.add_child(body)
+	return body
+
+
+## 为角色视觉节点（特别是无内置骨骼动画的 nailong.glb）每帧施加鲜活的程序化 3C 步态与弹性：
+## - 待机：柔和呼吸缩放（垂直/水平反向微动）
+## - 奔跑：|sin| 脚步轻弹起伏 + 左右 waddle 摇摆 + 微微前倾 pitch + 转弯侧倾 banking
+## - 跳跃与落地：滞空纵向拉伸 + 落地瞬间弹性挤压（squash & stretch）自动回弹
+## - 安全保留 load_glb 设定的基础 yaw 与 scale，不会漂移或覆盖朝向
+static func animate_character(
+	visual: Node3D,
+	move_ratio: float,
+	on_floor: bool,
+	time_sec: float,
+	vy: float = 0.0,
+	turn_rate: float = 0.0
+) -> void:
+	if visual == null:
+		return
+	if not visual.has_meta("_ak_base_scale"):
+		visual.set_meta("_ak_base_scale", visual.scale)
+		visual.set_meta("_ak_base_yaw", visual.rotation.y)
+		visual.set_meta("_ak_base_y", visual.position.y)
+		visual.set_meta("_ak_was_floor", on_floor)
+		visual.set_meta("_ak_land_sq", 0.0)
+		visual.set_meta("_ak_last_t", time_sec)
+
+	var base_scale: Vector3 = visual.get_meta("_ak_base_scale")
+	var base_yaw: float = float(visual.get_meta("_ak_base_yaw"))
+	var base_y: float = float(visual.get_meta("_ak_base_y"))
+	var was_floor: bool = bool(visual.get_meta("_ak_was_floor"))
+	var land_sq: float = float(visual.get_meta("_ak_land_sq"))
+	var last_t: float = float(visual.get_meta("_ak_last_t"))
+	var dt := clampf(time_sec - last_t, 0.001, 0.08)
+
+	if not was_floor and on_floor:
+		land_sq = 0.28
+	land_sq = move_toward(land_sq, 0.0, dt * 1.9)
+	visual.set_meta("_ak_was_floor", on_floor)
+	visual.set_meta("_ak_land_sq", land_sq)
+	visual.set_meta("_ak_last_t", time_sec)
+
+	var spd := clampf(move_ratio, 0.0, 1.4)
+	var breath := sin(time_sec * 3.0) * 0.03 * (1.0 - minf(spd, 1.0))
+	var stride_phase := time_sec * 10.0
+	var hop := absf(sin(stride_phase)) * 0.14 * minf(spd, 1.2) if on_floor else 0.0
+	var waddle := sin(stride_phase) * 0.11 * minf(spd, 1.2) if on_floor else 0.0
+	var run_pitch := 0.10 * minf(spd, 1.2) if on_floor else clampf(-vy * 0.025, -0.22, 0.22)
+	var bank := clampf(-turn_rate * 0.08, -0.22, 0.22)
+
+	var sy := 1.0 + breath
+	if not on_floor:
+		sy += clampf(absf(vy) * 0.03, 0.0, 0.20)
+	elif land_sq > 0.001:
+		sy -= land_sq * 0.72
+	elif spd > 0.15:
+		sy += (absf(sin(stride_phase)) - 0.5) * 0.08 * minf(spd, 1.0)
+	sy = clampf(sy, 0.72, 1.26)
+	var sxz := 1.0 / sqrt(sy)
+
+	var target_scale := Vector3(base_scale.x * sxz, base_scale.y * sy, base_scale.z * sxz)
+	var blend := clampf(dt * 16.0, 0.12, 1.0)
+	visual.scale = visual.scale.lerp(target_scale, blend)
+	visual.position.y = lerpf(visual.position.y, base_y + hop, blend)
+	visual.rotation.x = lerpf(visual.rotation.x, run_pitch, blend)
+	visual.rotation.y = base_yaw
+	visual.rotation.z = lerpf(visual.rotation.z, waddle + bank, blend)
+
+
+## 在角色脚底添加柔和深色圆形落点投影（Blob Shadow），让 3D 跳跃高度与落点一目了然。
+static func add_blob_shadow(parent: Node3D, radius: float = 0.65) -> MeshInstance3D:
+	if parent == null:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = "BlobShadow"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = maxf(radius, 0.15)
+	cyl.bottom_radius = maxf(radius, 0.15)
+	cyl.height = 0.015
+	cyl.radial_segments = 24
+	mi.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.05, 0.06, 0.10, 0.34)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0.0, 0.025, 0.0)
+	parent.add_child(mi)
+	return mi
 
 
 # ============================================================
