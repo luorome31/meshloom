@@ -55,28 +55,171 @@ C_SLATE = "#64748B"
 C_LIGHT = "#CBD5E1"
 
 
+def _load_live_hy3d_seconds(meta_path):
+    """Read real client end-to-end generate_3d_asset duration (seconds) from project.json."""
+    meta = json.load(open(meta_path))
+    pid = meta.get("project_id")
+    if not pid:
+        return 0.0
+    pj_path = Path(".harness_data/demo_e2e/projects") / pid / "project.json"
+    if not pj_path.exists():
+        return 0.0
+    pj = json.load(open(pj_path))
+    total_ms = 0.0
+    for msg in pj.get("messages", []):
+        for tc in msg.get("tool_calls", []) or []:
+            if tc.get("name") == "generate_3d_asset" and tc.get("duration_ms") is not None:
+                total_ms += float(tc["duration_ms"])
+    return total_ms / 1000.0
+
+
+def _mono_font(size=13, bold=False):
+    candidates = (
+        ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", "/usr/share/fonts/truetype/ubuntu/UbuntuMono-B.ttf"]
+        if bold
+        else ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/ubuntu/UbuntuMono-R.ttf"]
+    )
+    for p in candidates:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+def _sans_font(size=14, bold=True):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
 def sanitize_nvidia_smi():
-    """Mask internal NFS host IP cleanly without touching docs/report_figures/."""
+    """Redact usernames/IPs/paths and crop-stitch GPU 4-5 & NFS rows for crisp readability."""
     src = "docs/report_figures/real_terminal_asus_nvidia_smi_annotated.png"
     dst = "report/screenshots/real_terminal_asus_nvidia_smi.png"
     img = Image.open(src).convert("RGB")
     draw = ImageDraw.Draw(img)
     w, h = img.size
-    # In 890x1316 image, line '/dev/nvme0n1p2' is above ~1100; the NFS mount line is y=1103..1122
-    bg = img.getpixel((420, 1110))
-    box = (7, 1102, 92, 1118)
-    draw.rectangle(box, fill=bg)
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 12)
-    except Exception:
-        font = ImageFont.load_default()
-    draw.text((8, 1103), "<NFS-HOST>", fill=(220, 220, 220), font=font)
-    img.save(dst)
-    # Remove temporary crop if present
+
+    bg = img.getpixel((420, 1200))
+    bg_teal = img.getpixel((200, 960))
+    bg_ora = img.getpixel((200, 1065))
+    title_bg = img.getpixel((200, 24))
+    mono = _mono_font(12, bold=False)
+    mono_b = _mono_font(12, bold=True)
+    sans_b = _sans_font(14, bold=True)
+
+    # 1. Redact window titlebar -> 'user@gpu01: ~'
+    draw.rectangle((340, 10, 560, 40), fill=title_bg)
+    draw.text((390, 16), "user@gpu01: ~", fill=(55, 55, 55), font=sans_b)
+
+    # 2. Redact green prompts -> 'user@gpu01'
+    prompt_green = (78, 178, 52)
+    draw.rectangle((6, 53, 85, 67), fill=bg)
+    draw.text((7, 53), "user@gpu01", fill=prompt_green, font=mono_b)
+    draw.rectangle((6, 1058, 85, 1072), fill=bg_ora)
+    draw.text((7, 1058), "user@gpu01", fill=prompt_green, font=mono_b)
+
+    # 3. Redact internal service directory path -> '...ta/hy3d-stack/venv/bin/python'
+    text_white = (224, 224, 224)
+    for y0 in (953, 983):
+        draw.rectangle((351, y0, 608, y0 + 13), fill=bg_teal)
+        draw.text((353, y0), "...ta/hy3d-stack/venv/bin/python", fill=text_white, font=mono)
+
+    # 4. Redact internal NFS host IP -> '<NFS-HOST>'
+    draw.rectangle((6, 1102, 87, 1116), fill=bg_ora)
+    draw.text((7, 1102), "<NFS-HOST>", fill=text_white, font=mono)
+
+    # 5. Crop & vertically stitch key bands (omit GPUs 0-3, 6-7 & trailing empty rows)
+    bands = [
+        img.crop((0, 0, w, 184)),       # Titlebar + nvidia-smi header
+        None,                           # Ellipsis divider (GPUs 0-3 omitted)
+        img.crop((0, 419, w, 539)),     # Blue box: GPU 4 & GPU 5
+        None,                           # Ellipsis divider (GPUs 6-7 omitted)
+        img.crop((0, 686, w, 759)),     # Processes table header
+        None,                           # Ellipsis divider (other GPU processes omitted)
+        img.crop((0, 948, w, 1001)),    # Teal box: PID 2870476 on GPU 4 & 5 (clean border bounds)
+        img.crop((0, 1030, w, 1126)),   # Table bottom border + Orange box: df -h / /home/data
+    ]
+    div_labels = [
+        "   ...  (GPUs 0-3 omitted; other shared jobs)  ...",
+        "   ...  (GPUs 6-7 idle, omitted)  ...",
+        "   ...  (Processes on GPUs 0-3 omitted)  ...",
+    ]
+    div_h = 22
+    total_h = sum(b.height if b is not None else div_h for b in bands) + 10
+    stitched = Image.new("RGB", (w, total_h), bg)
+    sdraw = ImageDraw.Draw(stitched)
+    y_cur = 0
+    div_idx = 0
+    for b in bands:
+        if b is not None:
+            stitched.paste(b, (0, y_cur))
+            y_cur += b.height
+        else:
+            sdraw.rectangle((0, y_cur, w, y_cur + div_h), fill=(36, 10, 28))
+            sdraw.line((12, y_cur + div_h // 2, 170, y_cur + div_h // 2), fill=(110, 82, 102), width=1)
+            sdraw.line((560, y_cur + div_h // 2, 720, y_cur + div_h // 2), fill=(110, 82, 102), width=1)
+            sdraw.text((178, y_cur + 4), div_labels[div_idx], fill=(175, 165, 175), font=mono)
+            div_idx += 1
+            y_cur += div_h
+
+    stitched.save(dst)
     tmp = "report/screenshots/_tmp_ip_check.png"
     if os.path.exists(tmp):
         os.remove(tmp)
-    print(f"Saved sanitized {dst}")
+    print(f"Saved sanitized & cropped {dst} ({stitched.size})")
+
+
+def sanitize_server_log():
+    """Redact usernames/hosts/internal paths and trim trailing blank terminal space."""
+    src = "docs/report_figures/real_terminal_hy3d_server_log_annotated.png"
+    dst = "report/screenshots/real_terminal_hy3d_server_log.png"
+    img = Image.open(src).convert("RGB")
+    draw = ImageDraw.Draw(img)
+    w, h = img.size
+
+    bg = img.getpixel((1100, 650))
+    bg_blue = img.getpixel((1100, 330))
+    bg_green = img.getpixel((580, 470))
+    title_bg = img.getpixel((200, 24))
+    mono = _mono_font(12, bold=False)
+    mono_b = _mono_font(12, bold=True)
+    sans_b = _sans_font(14, bold=True)
+    prompt_green = (78, 178, 52)
+    text_white = (224, 224, 224)
+
+    # 1. Redact window titlebar -> 'user@studio-host: ~/meshloom'
+    draw.rectangle((500, 10, 830, 40), fill=title_bg)
+    draw.text((545, 16), "user@studio-host: ~/meshloom", fill=(55, 55, 55), font=sans_b)
+
+    # 2. Redact top remote prompt and log directory path
+    draw.rectangle((6, 54, 85, 67), fill=bg)
+    draw.text((7, 54), "user@gpu01", fill=prompt_green, font=mono_b)
+    draw.rectangle((430, 54, 728, 67), fill=bg)
+    draw.text((431, 54), "/home/data/hy3d-stack/logs/server.log", fill=text_white, font=mono)
+
+    # 3. Redact output path on three PBR GLB saved lines (staying off blue box borders)
+    mono13 = _mono_font(13, bold=False)
+    for y0, fill_c in [(120, bg), (204, bg), (324, bg_blue)]:
+        draw.rectangle((158, y0, 396, y0 + 14), fill=fill_c)
+        draw.text((159, y0), "/home/data/hy3d-stack/outputs/", fill=text_white, font=mono13)
+
+    # 4. Redact lower local prompt inside green box -> 'user@studio-host'
+    draw.rectangle((6, 428, 134, 442), fill=bg_green)
+    draw.text((7, 428), "user@studio-host", fill=prompt_green, font=mono_b)
+
+    # 5. Redact owner/group columns on seven ls -lh rows -> 'devuser devuser'
+    for y0 in (462, 479, 496, 513, 530, 547, 564):
+        draw.rectangle((108, y0, 232, y0 + 13), fill=bg_green)
+        draw.text((111, y0), "devuser devuser", fill=text_white, font=mono)
+
+    # 6. Trim empty bottom terminal area (also removes trailing blank prompt at y=596)
+    cropped = img.crop((0, 0, w, 592))
+    cropped.save(dst)
+    print(f"Saved sanitized & cropped {dst} ({cropped.size})")
 
 
 def crop_stage_panels():
@@ -163,8 +306,9 @@ def make_fig3_single_id_trace():
     rect2 = mpatches.FancyBboxPatch((0.03, 0.05), 0.94, 0.90, boxstyle="round,pad=0.03,rounding_size=0.06",
                                     facecolor="#FFFBEB", edgecolor=C_AMBER, linewidth=1.0)
     ax.add_patch(rect2)
+    case8_hy3d_s = _load_live_hy3d_seconds("pipelines/demos/raw/exp2d_fantasy_nailong_i23d_live_hy3d_meta.json")
     ax.text(0.5, 0.82, "vault-8b97dd42416b", ha="center", va="center", fontsize=7.6, fontweight="bold", color=C_AMBER)
-    ax.text(0.5, 0.48, "generate_3d_asset\nimage=\"ref\", texture=true\nDual RTX 4090 (GPU 4+5)\nLatency: 66.3 s  |  7.29 MB\nAABB: 1.40 x 1.99 x 1.46 m",
+    ax.text(0.5, 0.48, f"generate_3d_asset\nimage=\"ref\", texture=true\nDual RTX 4090 (GPU 4+5)\nLatency: {case8_hy3d_s:.1f} s  |  7.29 MB\nAABB: 1.40 x 1.99 x 1.46 m",
             ha="center", va="center", fontsize=6.9, color="#334155", linespacing=1.35)
     ax.text(0.5, 0.14, "Live Path A (Image-to-3D)", ha="center", va="center", fontsize=6.8, color=C_SLATE, style="italic")
     ax.set_title("(b2) Live Hy3D-2.1 Synthesis", fontsize=8.0, pad=4)
@@ -573,9 +717,9 @@ def _normalize_white_studio_frame(path, out_size=512, fill_ratio=0.88, bg_thresh
     return canvas
 
 
-def make_fig4_asset_gallery():
+def make_fig4_asset_gallery(force_render=False):
     """3x2 side-by-side 2D Reference vs 3D Hunyuan3D-2.1 Render showcase across 6 themes & categories."""
-    render_fig4_studio_3d_renders(force=True)
+    render_fig4_studio_3d_renders(force=force_render)
     ledger = json.load(open("pipelines/outputs/hunyuan3d/ledger.json"))["items"]
 
     fig = plt.figure(figsize=(7.0, 5.45), dpi=300, facecolor="#FFFFFF")
@@ -718,20 +862,21 @@ def make_fig7_eval_metrics():
     stds_t = [statistics.stdev(x["elapsed_s"] for x in by_type[k]) for k in ordered]
     means_mb = [statistics.mean(x["size_kb"] / 1024.0 for x in by_type[k]) for k in ordered]
 
-    # Right panel: 8 test cases Turn 1 / Turn 2 / Turn 3 wall-clock times (from timelines)
+    # Right panel: 8 test cases Turn 1 / Turn 2 / Turn 3 wall-clock times (dynamically read from timelines & project.json)
     exp_rows = [
-        ("Case 1 (Steampunk)", "pipelines/demos/raw/exp1a_steampunk_timeline.json", 0.0),
-        ("Case 2 (Cyber Racing)", "pipelines/demos/raw/exp1b_cyberpunk_timeline.json", 0.0),
-        ("Case 3 (Candy Party)", "pipelines/demos/raw/exp1c_chibi_party_timeline.json", 0.0),
-        ("Case 4 (Orchard TD)", "pipelines/demos/raw/exp1d_cozy_nailong_td_timeline.json", 0.0),
-        ("Case 5 (Castle I23D v1)", "pipelines/demos/raw/exp2a_fantasy_i23d_live_hy3d_timeline.json", 117.2),
-        ("Case 6 (Sci-Fi T23D)", "pipelines/demos/raw/exp2b_scifi_t23d_live_hy3d_timeline.json", 102.2),
-        ("Case 7 (Sky Island T23D)", "pipelines/demos/raw/exp2c_solarpunk_t23d_live_hy3d_timeline.json", 99.1),
-        ("Case 8 (Castle Action I23D)", "pipelines/demos/raw/exp2d_fantasy_nailong_i23d_live_hy3d_timeline.json", 66.3),
+        ("Case 1 (Steampunk)", "pipelines/demos/raw/exp1a_steampunk_timeline.json", "pipelines/demos/raw/exp1a_steampunk_meta.json"),
+        ("Case 2 (Cyber Racing)", "pipelines/demos/raw/exp1b_cyberpunk_timeline.json", "pipelines/demos/raw/exp1b_cyberpunk_meta.json"),
+        ("Case 3 (Candy Party)", "pipelines/demos/raw/exp1c_chibi_party_timeline.json", "pipelines/demos/raw/exp1c_chibi_party_meta.json"),
+        ("Case 4 (Orchard TD)", "pipelines/demos/raw/exp1d_cozy_nailong_td_timeline.json", "pipelines/demos/raw/exp1d_cozy_nailong_td_meta.json"),
+        ("Case 5 (Castle I23D v1)", "pipelines/demos/raw/exp2a_fantasy_i23d_live_hy3d_timeline.json", "pipelines/demos/raw/exp2a_fantasy_i23d_live_hy3d_meta.json"),
+        ("Case 6 (Sci-Fi T23D)", "pipelines/demos/raw/exp2b_scifi_t23d_live_hy3d_timeline.json", "pipelines/demos/raw/exp2b_scifi_t23d_live_hy3d_meta.json"),
+        ("Case 7 (Sky Island T23D)", "pipelines/demos/raw/exp2c_solarpunk_t23d_live_hy3d_timeline.json", "pipelines/demos/raw/exp2c_solarpunk_t23d_live_hy3d_meta.json"),
+        ("Case 8 (Castle Action I23D)", "pipelines/demos/raw/exp2d_fantasy_nailong_i23d_live_hy3d_timeline.json", "pipelines/demos/raw/exp2d_fantasy_nailong_i23d_live_hy3d_meta.json"),
     ]
     exp_names, t1_vals, t2_other_vals, t2_hy3d_vals, t3_vals = [], [], [], [], []
-    for name, tl_path, hy3d_s in exp_rows:
+    for name, tl_path, meta_path in exp_rows:
         tl = json.load(open(tl_path))
+        hy3d_s = _load_live_hy3d_seconds(meta_path)
         segs = {s["label"]: (s["start"], s["end"]) for s in tl["segments"]}
         t1 = segs["turn1_stage_ready"][1] - segs["turn1_compose"][0]
         t2 = segs["turn2_stage_ready"][1] - segs["turn2_compose"][0]
@@ -757,12 +902,12 @@ def make_fig7_eval_metrics():
     ax1.set_axisbelow(True)
     ax1.set_title("(a) 96-Asset Hy3D-2.1 Latency & Size", fontsize=8.8, pad=6)
 
-    # Twin top axis for mean GLB size (MB)
+    # Twin top axis for mean GLB size (MB): discrete scatter markers (unordered categories, no connecting line)
     ax1_top = ax1.twiny()
     ax1_top.spines["right"].set_visible(False)
     ax1_top.spines["top"].set_visible(True)
     ax1_top.spines["top"].set_color(C_AMBER)
-    ax1_top.plot(means_mb, y_pos, "o-", color=C_AMBER, markersize=3.8, linewidth=1.0, label="Mean Size (MB)")
+    ax1_top.scatter(means_mb, y_pos, marker="D", s=24, color=C_AMBER, edgecolors="#FFFFFF", linewidths=0.55, zorder=5, label="Mean Size (MB)")
     ax1_top.set_xlim(0, 8.2)
     ax1_top.set_xlabel("Mean GLB Size (MB)", color=C_AMBER, fontsize=7.6, labelpad=3)
     ax1_top.tick_params(axis="x", colors=C_AMBER, labelsize=7.2)
@@ -790,10 +935,10 @@ def make_fig7_eval_metrics():
     ax2.set_yticks(y2)
     ax2.set_yticklabels(exp_names, fontsize=7.3)
     ax2.set_xlabel("3-Turn Wall-Clock Duration (min)")
-    ax2.set_xlim(0, 30.2)
+    ax2.set_xlim(0, 24.8)
     ax2.axhline(3.5, color="#64748B", linestyle=":", linewidth=0.85)
-    ax2.text(29.7, 4.55, "Library-Only", ha="right", va="center", fontsize=6.9, color="#475569", style="italic")
-    ax2.text(29.7, 2.45, "With Live\nHy3D-2.1", ha="right", va="center", fontsize=6.9, color="#475569", style="italic")
+    ax2.text(24.4, 4.40, "Library-Only", ha="right", va="center", fontsize=6.8, color="#475569", style="italic")
+    ax2.text(24.4, 2.35, "With Live\nHy3D-2.1", ha="right", va="center", fontsize=6.8, color="#475569", style="italic")
     ax2.grid(axis="x", linestyle=":", alpha=0.45, color="#94A3B8")
     ax2.set_axisbelow(True)
     ax2.set_title("(b) 8-Case End-to-End Turn Breakdown", fontsize=8.8, pad=6)
@@ -806,8 +951,9 @@ def make_fig7_eval_metrics():
 
 if __name__ == "__main__":
     sanitize_nvidia_smi()
+    sanitize_server_log()
     crop_stage_panels()
     make_fig3_single_id_trace()
-    make_fig4_asset_gallery()
+    make_fig4_asset_gallery(force_render=False)
     make_fig7_eval_metrics()
     print("ALL REPORT ASSETS GENERATED.")

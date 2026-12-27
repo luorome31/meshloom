@@ -4,11 +4,12 @@
 
 ## 一、编译与排版验收结果
 
-- **交付文件**：`report/main.pdf`（共 **10 页**，A4 `595.28 × 841.89 pt`，正文 9 页 + 参考文献 1 页，体积约 `5.0 MB`）
-- **一键复现编译**：在 `report/` 目录执行 `make`（调用 TeX Live 2026 `latexmk -xelatex`，`report/latexmkrc` 已固定 XeLaTeX + BibTeX 链路）；执行 `make figures` 可通过系统 `/usr/bin/python3` 重新生成所有统计图与脱敏截图。
+- **交付文件**：`report/main.pdf`（共 **11 页**，A4 `595.28 × 841.89 pt`，正文 10 页 + 附录与参考文献 1 页，体积约 `5.1 MB`）
+- **一键复现编译**：在 `report/` 目录执行 `make`（调用 TeX Live 2026 `latexmk -xelatex`，`report/latexmkrc` 已固定 XeLaTeX + BibTeX 链路）；执行 `make figures` 可通过系统 `/usr/bin/python3` 重新生成所有统计图与脱敏截图（实时 3D 耗时均动态读取自各项目 `project.json`）。
 - **编译器日志核验**：
   - 编译错误：**0**
   - Overfull 警告：**0**
+  - Underfull `\hbox` 警告：**0**
   - 缺字警告（Missing character）：**0**
   - 未定义交叉引用/文献引用：**0**
   - 页眉高度警告（fancyhdr）：**0**
@@ -17,15 +18,14 @@
   - 英文、数字与行内标识：`TeXGyreTermes-Regular`、`TeXGyreTermes-Bold`、`TeXGyreTermes-Italic`（Times 风格，全部嵌入）
   - 数学公式：`TeXGyreTermesMath-Regular`、`STIXGeneral-Regular`（全部嵌入）
   - 统计插图内嵌字体：`TimesNewRomanPSMT` / `Bold` / `Italic`（全部嵌入）
-- **逐页视觉审查**：已通过 `pdftoppm -png -r 150 report/main.pdf` 转为 10 张 150 DPI 图像并逐页目视复核，确认无文字溢出、无流程图连线遮字、无统计图图例遮挡数据、表头单行整齐、图 4 2D/3D 影棚并排对照清晰统一；远端终端截图 `report/screenshots/real_terminal_asus_nvidia_smi.png` 已脱敏遮盖内网 NFS 地址（`docs/report_figures/` 原图保持未修改）。
+- **逐页视觉审查**：已通过 `pdftoppm -png -r 140 report/main.pdf` 转为 11 张图像并逐页目视复核，确认无文字溢出、无流程图连线遮字、图 3 双终端截图等高裁剪放大且全部用户名/主机名/内部路径/NFS 地址均已脱敏、图 5 2D/3D 影棚对照清晰统一、第 5.3 节列表完整不跨页拆分。
 
 ## 二、提交前待填个人信息提醒
 
-请在提交前编辑 `report/config/metadata.tex`，将以下占位符替换为真实信息后执行 `cd report && make` 重新编译：
+请在提交前编辑以下两处占位符后执行 `cd report && make` 重新编译：
 
-- `\authorname`：当前为 `【待填：姓名】`
-- `\studentid`：当前为 `【待填：学号】`
-- `\teammembers`：当前为 `【待填：小组成员（如个人提交可留空）】`
+1. `report/config/metadata.tex`：替换 `\authorname`（`【待填：姓名】`）、`\studentid`（`【待填：学号】`）、`\teammembers`（`【待填：小组成员】`）。
+2. `report/main.tex` 附录「表 6 课程项目小组成员分工与贡献表」：按实际组队情况填写成员姓名、学号、分工与贡献比例。
 
 ## 三、关键数据来源与证据核对
 
@@ -33,7 +33,7 @@
 
 1. **96 件离线批产 3D 资产台账**：`pipelines/manifests/batch_01..04*.json`、`pipelines/outputs/ref_images/*.png`、`pipelines/outputs/hunyuan3d/ledger.json`、`pipelines/outputs/hunyuan3d/models/*.glb`（计划 96 件、生成 96 件、去重成功率 100%、平均耗时 `85.1 s`、中位数 `85.1 s`、体积均值 `4.87 MB`）。
 2. **本地资产库与个人 Vault**：`assets_library/catalog.json`（共 151 件内置 GLB = 96 件自建 `Hunyuan3D-2.1` + 55 件开源/演示模型，缩略图 151/151 齐全）、`.harness_data/demo_e2e/vault/catalog.json`（4 件实时生成 PBR 模型）。
-3. **8 组实验工程与交互记录**：`.harness_data/demo_e2e/projects/<project_id>/project.json`、各项目 `work/` Git 历史、`pipelines/demos/raw/*_meta.json` 与 `*_timeline.json`（共 56 次 `build_and_verify`，50/56 单次通过，8/8 最终可运行；96 件批产资产中 53 件实际导入并呈现于 8 组游戏场景）。
+3. **8 组实验工程与交互记录**：`.harness_data/demo_e2e/projects/<project_id>/project.json`、各项目 `work/` Git 历史、`pipelines/demos/raw/*_meta.json` 与 `*_timeline.json`（共 56 次 `build_and_verify`，50/56 单次通过，6/6 失败均在同轮自动修复，8/8 最终可运行；案例 5–8 客户端端到端实时 3D 耗时依次为 `100.4 s / 103.3 s / 100.3 s / 68.1 s`；案例 4 控制台告警为 76 条 / 152 行日志；单案例 Token 消耗 `1.19M–3.12M`，估算费用 `$0.38–$0.99`；96 件批产资产中 53 件实际导入并呈现于 8 组游戏场景）。
 4. **源码核实**：`backend/agent.py`、`tools.py`、`providers_3d.py`、`godot_builder.py`、`git_store.py`、`assets.py`、`llm.py`、`templates/godot-base/scripts/asset_kit.gd`、`desktop/src/`。
 5. **前期课程综述衔接**：`report/references/三维场景生成与Blender_Agent综述.pdf`（保持原文件不动）。
 

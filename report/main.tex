@@ -21,7 +21,7 @@
 \end{center}
 
 \begin{abstractbox}
-本文介绍面向 3D 游戏创作的智能体工作室 Meshloom 的设计与实现。创作者通过自然语言描述玩法构想，并可附带参考图像，系统由大语言模型驱动的智能体负责方案拟定、3D 资产检索或现场生成、Godot~4.4.1 工程编写与自动构建验证，使创作者能够在浏览器或桌面端直接试玩并在多轮对话中持续迭代。系统内置包含 151 件模型的本地资产库（其中 96 件由自部署双卡 Hunyuan3D-2.1 离线批量生成），同时支持交互期间按需调用自部署服务完成实时图生 3D 与文生 3D。在涵盖 8 组不同主题与玩法的多轮创作测试中，系统共执行 56 次自动构建验证，单次通过率为 89.3\%（50/56），全部 6 次脚本或运行报错均由智能体在同一轮内自动修复，8 组案例最终均生成可运行的 3D WebGL 游戏原型。以《奶龙古堡大冒险·动作击退夺宝战》为例，系统在 5.6 分钟内完成首版可试玩构建，第二轮依据参考图耗时 66.3 秒实时生成带 PBR 材质的 3D 神器并无缝接入中央祭坛，第三轮完成战斗充能与觉醒联动，迭代过程中原有场景布局与基础操作保持完整。项目代码与工程实现已开源至 \url{\repourl}。
+本文介绍面向 3D 游戏创作的智能体工作室 Meshloom 的设计与实现。创作者通过自然语言描述玩法构想，并可附带参考图像，系统由大语言模型驱动的智能体负责方案拟定、3D 资产检索或现场生成、Godot~4.4.1 工程编写与自动构建验证，使创作者能够在浏览器或桌面端直接试玩并在多轮对话中持续迭代。系统内置包含 151 件模型的本地资产库（其中 96 件由自部署双卡 Hunyuan3D-2.1 离线批量生成），同时支持交互期间按需调用自部署服务完成实时图生 3D 与文生 3D。在涵盖 8 组不同主题与玩法的多轮基准测试中（采用指定候选资产的半结构化提示词），系统共执行 56 次自动构建验证，单次通过率为 89.3\%（50/56），全部 6 次脚本或运行报错均由智能体在同一轮内自动修复，8 组案例最终均生成可运行的 3D WebGL 游戏原型。以《奶龙古堡大冒险·动作击退夺宝战》为例，系统在 5.6 分钟内完成首版可试玩构建，第二轮依据参考图耗时 68.1 秒实时生成带 PBR 材质的 3D 神器并接入中央祭坛，第三轮完成战斗充能与觉醒联动，迭代过程中原有场景布局与基础操作保持完整。项目代码与工程实现已开源至 \url{\repourl}。
 \end{abstractbox}
 
 \begin{figure}[!htbp]
@@ -53,13 +53,36 @@
 
 \subsection{系统总体架构}
 
-Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心模块协同构成（图~\ref{fig:arch}）。前端交互层基于 Electron 与 React 实现三栏式工作台：左侧管理项目列表与模型配置，中间呈现对话流、方案确认卡片与执行轨迹，右侧集成实时 3D 舞台、资产库及 Three.js 模型检视器、工程文件差异视图与构建日志。中间编排层由 Python FastAPI 后端承担，运行主智能体循环、工具沙箱、资产库索引与 3D 生成服务适配，并另起独立端口提供带严格安全策略头（CSP/CORP）的 WebGL 静态预览服务。底层工程与执行层依托 Godot~4.4.1 无头命令行工具链，在每个项目独立维护的 Git 仓库上执行资源导入、启动检测、单线程 Web 导出与无头 Chromium 截图采集。外部推理层通过标准协议接入大语言模型（本文实验统一采用 \texttt{deepseek-v4.1-flash}）以及部署于远端双卡服务器的 Hunyuan3D-2.1 推理服务。
+Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心模块协同构成（图~\ref{fig:arch}）。前端交互层基于 Electron 与 React 实现三栏式工作台：左侧管理项目列表与模型配置，中间呈现对话流、方案确认卡片与执行轨迹，右侧集成实时 3D 舞台、资产库及 Three.js 模型检视器、工程文件差异视图与构建日志。中间编排层由 Python FastAPI 后端承担，运行主智能体循环、工具沙箱、资产库索引与 3D 生成服务适配，并另起独立端口提供适配 WebGL2 的本地环回预览服务（在响应头中开放 \texttt{wasm-unsafe-eval} 与 \texttt{Cross-Origin-Resource-Policy: cross-origin} 以兼容 Godot 导出页）。底层工程与执行层依托 Godot~4.4.1 无头命令行工具链，在每个项目独立维护的 Git 仓库上执行资源导入、启动检测、单线程 Web 导出与无头 Chromium 截图采集。外部推理层通过本地 OpenAI 兼容网关接入支持多模态视觉输入的大语言模型（本文实验统一采用 \texttt{workbuddy-ai/deepseek-v4.1-flash}，同时承担规划编码与首帧截图审阅），并直连部署于远端双卡服务器的 Hunyuan3D-2.1 推理服务。在工作室自身研发过程中，我们也借助 AI 编程助手协作完成了前端组件、模板脚本与自动化评测工具的迭代开发。
+
+与直接使用通用编程智能体（如 Claude Code 或 Codex）配合 Godot 命令行相比，Meshloom 的核心差异在于围绕 3D 游戏创作做了垂直的工作台封装（表~\ref{tab:vs_coding_agent}），将素材供给、方案审批、首帧视觉自检、3C 基础模板与同屏试玩收拢到同一交互回路中。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Meshloom 与通用编程智能体（配合 Godot CLI）的能力定位对比}
+  \label{tab:vs_coding_agent}
+  \vspace{2pt}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.28}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabularx}{\textwidth}{@{}p{2.75cm}LL@{}}
+    \toprule
+    \textbf{对比维度} & \textbf{通用编程智能体 + Godot CLI} & \textbf{Meshloom 智能体工作室} \\
+    \midrule
+    3D 资产供给与管理 & 需人工准备模型、整理目录并手工导入 & 内置 151 件语义检索资产库，支持交互内实时图/文生 3D 与跨项目 Vault 复用 \\
+    方向确认与算力控制 & 默认直接修改代码或执行命令，缺少创作审批 & 内置 \texttt{propose\_plan} 审批卡片，对高开销实时 3D 生成实施代码级审批门控 \\
+    构建验证与视觉反馈 & 依赖人工启动引擎排查报错与画面效果 & 集成四阶段隔离导出、无头浏览器首帧截图回传及单轮视觉微调闭环 \\
+    3D 玩法与物理基础 & 每次从零编写碰撞体、缩放与角色运动脚本 & 沉淀 \texttt{AssetKit} 模板（贴地归一、自动盒碰撞、程序化步态与贴地投影） \\
+    试玩界面与版本管理 & 需在终端、引擎窗口与 Git 命令行间来回切换 & 聊天流与 3D WebGL 舞台同屏联动，支持界面一键非破坏性版本回退 \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
 
 \begin{figure}[!htbp]
   \centering
   \begin{tikzpicture}[
     font=\footnotesize,
-    node distance=6mm and 7mm,
+    node distance=6mm and 6.5mm,
     box/.style={draw=mlIndigo!75, fill=mlSoftBg, rounded corners=3pt, minimum height=9.5mm, align=center, inner sep=3.5pt, line width=0.7pt},
     gate/.style={draw=mlAmber!85, fill=mlWarmBg, rounded corners=3pt, minimum height=9.5mm, align=center, inner sep=3.5pt, line width=0.75pt},
     tool/.style={draw=mlTeal!80, fill=mlTealBg, rounded corners=3pt, minimum height=9mm, align=center, inner sep=3pt, line width=0.7pt},
@@ -67,43 +90,41 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
     arr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, draw=mlSlate, line width=0.75pt},
     darr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, draw=mlAmber!90!black, dashed, line width=0.75pt}
   ]
-    % Row 1: User -> Plan Gate -> Agent Loop -> Build Verify
-    \node[box, text width=2.45cm] (user) {\textbf{用户创作意图}\\{\scriptsize 中文描述 / 参考图}};
-    \node[gate, right=of user, text width=2.75cm] (plan) {\textbf{方案审批门控}\\{\scriptsize 确认玩法 / 修订 / 取消}};
-    \node[box, right=of plan, text width=3.15cm] (agent) {\textbf{智能体规划与工具循环}\\{\scriptsize 技能按需加载 · 上下文压缩}};
-    \node[gate, right=of agent, text width=3.25cm] (verify) {\textbf{构建与多阶段验证}\\{\scriptsize 导入→启动→Web→首帧图}};
+    % Row 1: User -> Agent Planning -> Plan Gate -> Build & Verify Loop
+    \node[box, text width=2.40cm] (user) {\textbf{用户创作意图}\\{\scriptsize 中文描述 / 参考图}};
+    \node[box, right=of user, text width=3.15cm] (agent) {\textbf{智能体规划与检索}\\{\scriptsize 技能加载 · 资产检索 · 拟定方案}};
+    \node[gate, right=of agent, text width=2.65cm] (plan) {\textbf{方案审批门控}\\{\scriptsize 确认玩法 / 修订 / 取消}};
+    \node[gate, right=of plan, text width=3.45cm] (verify) {\textbf{工程实现与构建验证}\\{\scriptsize 写补丁 · 导入·启动·Web·首帧}};
 
-    % Row 2: Tools & External services below agent & verify
-    \node[tool, below=9mm of plan, text width=2.95cm] (lib) {\textbf{资产库与个人 Vault}\\{\scriptsize 151 内置 GLB · 跨项目复用}};
-    \node[tool, below=9mm of agent, text width=3.25cm] (gen3d) {\textbf{3D 生成服务适配层}\\{\scriptsize 提示词净化 · 自部署 Hy3D-2.1}};
-    \node[tool, below=9mm of verify, text width=3.25cm] (godot) {\textbf{Godot 4.4.1 与 Git 存储}\\{\scriptsize AssetKit 模板 · 非破坏回退}};
-
-    % Row 3: Playtest & feedback loop
-    \node[ext, below=9mm of user, text width=2.45cm] (play) {\textbf{实机试玩与反馈}\\{\scriptsize 3D WebGL 舞台交互}};
+    % Row 2: Playtest & Tools
+    \node[ext, below=9.5mm of user, text width=2.40cm] (play) {\textbf{实机试玩与反馈}\\{\scriptsize 3D WebGL 舞台交互}};
+    \node[tool, below=9.5mm of agent, text width=3.15cm] (lib) {\textbf{资产库与个人 Vault}\\{\scriptsize 151 内置 GLB · 跨项目复用}};
+    \node[tool, below=9.5mm of plan, text width=2.65cm] (gen3d) {\textbf{3D 生成服务层}\\{\scriptsize 净化 · 自部署 Hy3D-2.1}};
+    \node[tool, below=9.5mm of verify, text width=3.45cm] (godot) {\textbf{Godot 4.4.1 与 Git 存储}\\{\scriptsize AssetKit 模板 · 非破坏回退}};
 
     % Primary flow arrows
-    \draw[arr] (user) -- (plan);
-    \draw[arr] (plan) -- node[above, font=\scriptsize, color=mlSlate]{批准} (agent);
-    \draw[arr] (agent) -- node[above, font=\scriptsize, color=mlSlate]{构建} (verify);
+    \draw[arr] (user) -- (agent);
+    \draw[arr] (agent) -- node[above, font=\scriptsize, color=mlSlate]{提案} (plan);
+    \draw[arr] (plan) -- node[above, font=\scriptsize, color=mlSlate]{批准} (verify);
 
-    % Plan revision feedback
-    \draw[darr] (plan.north) -- ++(0,3.8mm) -| node[pos=0.25, above, font=\scriptsize, color=mlAmber!90!black]{提出修改意见} (user.north);
+    % Plan revision feedback (Plan Gate -> Agent Planning)
+    \draw[darr] (plan.north) -- ++(0,4.0mm) -| node[pos=0.25, above, font=\scriptsize, color=mlAmber!90!black]{提出修改意见} (agent.north);
 
-    % Agent <-> Tools (clean routing in inter-row channel, zero crossing over text)
-    \draw[arr] ($(agent.south)-(0.95cm,0)$) -- ++(0,-4.5mm) -| (lib.north);
-    \draw[arr] (agent.south) -- (gen3d.north);
-    \draw[arr] ($(agent.south)+(0.95cm,0)$) -- ++(0,-4.5mm) -| ($(godot.north)-(0.85cm,0)$);
+    % Self-repair & visual QA feedback inside execution loop
+    \draw[darr] ($(verify.north)+(0.65cm,0)$) -- ++(0,4.0mm) -| node[pos=0.25, above, font=\scriptsize, color=mlAmber!90!black]{报错自修复（$\le 3$ 轮） / 首帧自检} ($(verify.north)-(0.65cm,0)$);
+
+    % Agent & Execution <-> Tools (clean routing in inter-row channel)
+    \draw[arr] (agent.south) -- (lib.north);
+    \draw[arr] ($(verify.south)-(1.05cm,0)$) -- ++(0,-4.5mm) -| (gen3d.north);
+    \draw[arr] ($(verify.south)-(0.55cm,0)$) -- ++(0,-3.0mm) -| ($(lib.north)+(0.85cm,0)$);
     \draw[arr] (gen3d.west) -- (lib.east);
-
-    % Verify <-> Godot & Agent self-repair / visual QA
     \draw[arr] (verify.south) -- (godot.north);
-    \draw[darr] (verify.north) -- ++(0,4.2mm) -| node[pos=0.25, above, font=\scriptsize, color=mlAmber!90!black]{报错自修复（至多 3 轮） / 首帧截图视觉自检} (agent.north);
 
     % Verify -> Playtest -> User (multi-turn)
     \draw[arr] (godot.south) -- ++(0,-4.5mm) -| node[pos=0.25, below, font=\scriptsize, color=mlSlate]{WebGL 预览就绪与版本检查点落盘} (play.south);
     \draw[arr] (play.north) -- node[left, font=\scriptsize, color=mlSlate]{多轮迭代} (user.south);
   \end{tikzpicture}
-  \caption{Meshloom 系统总体架构与智能体工作流程图。实线表示主创作与执行数据流，虚线表示方案修订、构建自修复与首帧视觉自检反馈回路，所有文件写入与构建操作均受限于项目工作区沙箱。}
+  \caption{Meshloom 系统总体架构与智能体工作流程图。用户输入先由智能体加载技能、检索本地资产并提交方案审批，获批后放行脚本编写、实时 3D 生成与四阶段构建验证。实线表示主执行数据流，虚线表示方案修订、构建自修复与首帧视觉自检反馈回路。}
   \label{fig:arch}
 \end{figure}
 
@@ -113,13 +134,13 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 \begin{table}[!htbp]
   \centering
-  \caption{Meshloom 智能体核心工具集与职责分工}
+  \caption{Meshloom 智能体核心工具集与职责分工（共 10 项工具，按读写功能归并为 8 行）}
   \label{tab:tools}
   \vspace{2pt}
   {\footnotesize
-  \renewcommand{\arraystretch}{1.35}
-  \setlength{\tabcolsep}{7pt}
-  \begin{tabularx}{\textwidth}{@{}p{3.65cm}p{1.75cm}Lp{4.05cm}@{}}
+  \renewcommand{\arraystretch}{1.32}
+  \setlength{\tabcolsep}{6.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.05cm}p{1.65cm}Lp{3.95cm}@{}}
     \toprule
     \textbf{工具名称} & \textbf{所属阶段} & \textbf{核心输入与执行行为} & \textbf{关键返回与约束} \\
     \midrule
@@ -127,9 +148,9 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
     \texttt{search\_assets} & 资产规划 & 按关键词、类别与主题检索内置库与 Vault & 返回前 16 条候选资产清单 \\
     \texttt{propose\_plan} & 方案门控 & 推送玩法摘要、主视觉与预估积分至审批卡片 & 挂起至用户确认、修订或取消 \\
     \texttt{import\_asset} & 资产接入 & 复制 GLB 至工程模型目录并解析包围盒与动画 & 本地零算力消耗、零积分 \\
-    \texttt{generate\_3d\_asset} & 实时生成 & 调用自部署 Hunyuan3D-2.1 或云端服务生成 GLB & 需先通过审批，产物自动入 Vault \\
-    \texttt{list/read\_project\_file} & 状态感知 & 列举工程文件或读取文本脚本（上限 512~KB） & 沙箱路径禁止访问 \texttt{.git/.godot} \\
-    \texttt{write/patch\_project\_file} & 工程编写 & 全文新建或局部替换场景与 GDScript 文件 & 增量迭代优先使用局部补丁 \\
+    \texttt{generate\_3d\_asset} & 实时生成 & 调用自部署 Hunyuan3D-2.1 或云端服务生成 GLB & 代码级审批硬门控，产物入 Vault \\
+    \texttt{list\_project\_files} / \texttt{read\_project\_file} & 状态感知 & 列举工程文件或读取文本脚本（上限 512~KB） & 沙箱路径禁止访问 \texttt{.git/.godot} \\
+    \texttt{write\_project\_file} / \texttt{patch\_project\_file} & 工程编写 & 全文新建或局部替换场景与 GDScript 文件 & 增量迭代优先使用局部补丁 \\
     \texttt{build\_and\_verify} & 构建验证 & 执行 Git 提交、无头导入启动、Web 导出与截图 & 返回构建日志、预览地址与首帧图 \\
     \bottomrule
   \end{tabularx}}
@@ -137,16 +158,16 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 为了保障数十步长链路执行的稳定性，编排层围绕规划审批、上下文记忆与异常处理设计了三项机制：
 \begin{enumerate}
-  \item \textbf{人机协同的方案审批门控}：智能体检索到候选素材后，先通过 \texttt{propose\_plan} 向前端推送结构化方案卡片并挂起执行线程。待创作者确认方向后才放行代码写入与实时 3D 生成，若创作者提出修改意见则退回重拟，从而减少理解偏差带来的无效算力消耗。
+  \item \textbf{人机协同的方案审批门控}：智能体检索到候选素材后，先通过 \texttt{propose\_plan} 向前端推送结构化方案卡片并挂起执行线程。待创作者确认方向后才继续后续实现，若创作者提出修改意见则退回重拟。在实现层面，高开销的实时 3D 生成工具 \texttt{generate\_3d\_asset} 在后端设有代码级审批拦截（未获批直接拒绝调用），而将工程文件写入推迟至审批之后则由系统提示约束。
   \item \textbf{上下文压缩与流式状态保持}：一轮完整搭建常伴随 20 至 50 次工具调用，历史消息容易快速膨胀。后端在每次请求模型前仅保留最近 8 条完整记录，对更早轮次超过 1,800 字符的工具输出和超过 1,200 字符的脚本写入参数自动折叠摘要，同时在 OpenAI 兼容协议下采用 SSE 流式解析工具调用并透传思考模型的推理链字段（\texttt{reasoning\_content}），防止大文件生成超时或推理状态丢失。
   \item \textbf{异常隔离与有界自修复}：所有工具执行异常均封装为结构化错误文本回传给模型，单轮连续构建失败超过 3 次即中止自动修复并向前端报错。若模型在修改代码后未触发构建便提前结束回复，系统还会发出轻量续写提醒，促使其完成构建验证。
 \end{enumerate}
 
-以《奶龙古堡大冒险》第二轮接入实时生成的神器为例，可以直观看到这一工具循环的实际运转过程。用户上传「金晶巨龙圣像」白底参考图并要求现场生成后，智能体先推送方案卡片，获批后调用 \texttt{generate\_3d\_asset}（引用参考图并开启 PBR 贴图），远端服务在 66.3 秒后返回 7.29~MB 的 GLB 模型并自动归档至 Vault。随后智能体读取主脚本中的祭坛构建段落，通过局部补丁将圣像接入祭坛上方并首次触发构建。构建通过后，智能体审视回传的首帧截图，发现广场石板偏亮、圣像与米色拱门对比不足，随即再次压暗地面色阶并在圣像后方增设竖立金色光环背光，二次构建通过并交付版本 \texttt{v5}。整轮共执行 12 次工具调用，未影响第一轮建成的庭院与战斗逻辑。
+以《奶龙古堡大冒险》第二轮接入实时生成的神器为例，可以直观看到这一工具循环的实际运转过程。用户上传「金晶巨龙圣像」白底参考图并要求现场生成后，智能体先推送方案卡片，获批后调用 \texttt{generate\_3d\_asset}（引用参考图并开启 PBR 贴图），远端服务在 68.1 秒后返回 7.29~MB 的 GLB 模型并自动归档至 Vault。随后智能体读取主脚本中的祭坛构建段落，通过局部补丁将圣像接入祭坛上方并首次触发构建。构建通过后，智能体审视回传的首帧截图，发现广场石板偏亮、圣像与米色拱门对比不足，随即再次压暗地面色阶并在圣像后方增设竖立金色光环背光，二次构建通过并交付版本 \texttt{v5}。整轮共执行 12 次工具调用，未影响第一轮建成的庭院与战斗逻辑。
 
 \subsection{游戏工程的构建与验证}
 
-编写完成的 GDScript 与场景文件能否真正运行，不能依赖语言模型的自我判断。Meshloom 在 \texttt{build\_and\_verify} 中实现了四阶段隔离验证流水线：系统首先将工作区复制到临时沙箱（Linux 环境下优先采用 \texttt{bwrap} 命名空间隔离，不可用时回退至独立环境变量目录），随后按顺序执行四个检查步骤：
+编写完成的 GDScript 与场景文件能否正常运行，不能依赖语言模型的自我判断。为此，Meshloom 在 \texttt{build\_and\_verify} 中实现了四阶段隔离验证流水线：系统首先将工作区复制到临时沙箱（Linux 环境下优先采用 \texttt{bwrap} 命名空间隔离，不可用时回退至独立环境变量目录），随后按顺序执行四个检查步骤：
 \begin{enumerate}
   \item \textbf{资源导入检查}：调用 Godot 无头导入命令，扫描资源解析与脚本语法报错。
   \item \textbf{首帧启动检查}：无头运行主场景 10 帧，校验内置自动加载桥接脚本是否正常输出 \texttt{HARNESS\_READY} 就绪标记。
@@ -154,7 +175,7 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
   \item \textbf{浏览器首帧渲染与截图}：通过无头 Chromium 拦截全部外网请求、加载本地预览页、监听控制台错误，并在页面就绪 400~ms 后截取 $1280\times 720$ 首帧画面。
 \end{enumerate}
 
-在自动化验证中，构建通过、首帧可见与玩法可用属于三个递进的层面。构建通过保证脚本无语法错误且 Web 产物完整导出；首帧可见表明浏览器顺利渲染出初始画面，系统会将该首帧截图编码为多模态输入回传给大语言模型，由其在单轮内至多进行一次视觉微调，用于修正光照过曝、构图偏斜或前景遮挡等静态画面问题；而玩法可用涉及连续移动手感、物理碰撞边界与胜负结算流程，无头单帧截图并不模拟键鼠操作，仍需通过实机试玩来检验。
+在自动化验证中，构建通过、首帧可见与玩法可用属于三个递进的层面。构建通过保证脚本无语法错误且 Web 产物完整导出。首帧可见表明浏览器顺利渲染出初始画面，系统会将该首帧截图编码为多模态输入回传给大语言模型，并通过工具返回提示引导其在单轮内至多开展一次视觉微调，用于修正光照过曝、构图偏斜或前景遮挡等静态画面问题。而玩法可用涉及连续移动手感、物理碰撞边界与胜负结算流程，无头单帧截图并不模拟键鼠操作，仍需通过实机试玩来检验。
 
 \subsection{多轮交互、基础设施沉淀与版本管理}
 
@@ -172,13 +193,23 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 \subsection{自部署双卡 Hunyuan3D-2.1 与从文本到三维模型}
 
-为摆脱商业 3D 生成接口的积分限制与队列波动，本项目在校园计算服务器（\texttt{asus} 节点）的两张 NVIDIA RTX~4090（24~GB 显存）上独立部署了开源的腾讯 Hunyuan3D-2.1 推理服务\cite{hunyuan3d2025}。该模型由几何扩散主干（Hunyuan3D-DiT）与基于物理渲染的多视角贴图模块（Hunyuan3D-Paint）串联构成，单卡同时常驻两阶段权重并执行贴图烘焙存在显存溢出风险。为此，服务端将几何生成常驻于 GPU~4（显存占用约 7.4--8.5~GiB），将 PBR 贴图合成常驻于 GPU~5（峰值显存约 17.3~GiB），所有模型权重与中间产物均挂载于大容量 NFS 存储，保证系统根分区零占用（图~\ref{fig:dual4090}）。服务端通过异步提交与轮询接口（\texttt{/send} 与 \texttt{/status}）对外提供服务，Meshloom 后端对内网与回环地址自动绕过系统代理，实现稳定的本地直连。
+为摆脱商业 3D 生成接口的积分限制与队列波动，本项目在校园计算服务器的两张 NVIDIA RTX~4090（24~GB 显存）上独立部署了开源的腾讯 Hunyuan3D-2.1 推理服务\cite{hunyuan3d2025}。该模型由几何扩散主干（Hunyuan3D-DiT）与基于物理渲染的多视角贴图模块（Hunyuan3D-Paint）串联构成，单卡同时常驻两阶段权重并执行贴图烘焙存在显存溢出风险。为此，服务端通过 \texttt{CUDA\_VISIBLE\_DEVICES=4,5} 将几何生成常驻于物理 GPU~4（对应日志中的 \texttt{cuda:0}，显存占用约 7.4--8.5~GiB），将 PBR 贴图合成常驻于物理 GPU~5（对应 \texttt{cuda:1}，峰值显存约 17.3~GiB），所有模型权重与中间产物均挂载于大容量 NFS 存储，保证系统根分区零占用（图~\ref{fig:dual4090}）。服务端通过异步提交与轮询接口（\texttt{/send} 与 \texttt{/status}）对外提供服务，Meshloom 后端对内网与回环地址自动绕过系统代理，实现稳定的本地直连。
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.98\textwidth]{fig3_asset_trace.pdf}
-  \caption{两条 3D 资产生成路径的单 ID 全链路实物对照。上行（a1--a4）展示离线批量资产 \texttt{mf\_mon\_moss\_golem}（苔藓石傀儡）从清单描述经 Z-Image-Turbo 白底参考图、Hunyuan3D-2.1 几何与 PBR 贴图生成（106.7~s，6.42~MB）直至接入《奶龙古堡大冒险》的完整过程；下行（b1--b4）展示交互期间实时图生 3D 资产 \texttt{vault-8b97dd42416b}（金晶巨龙圣像）从用户上传白底参考图到双卡生成（66.3~s，7.29~MB）、工作室 3D 检视与祭坛场景落地的完整过程。}
-  \label{fig:trace}
+  \begin{subfigure}[b]{0.39\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{real_terminal_asus_nvidia_smi.png}
+    \caption{GPU~4/5 显存分配与 NFS 挂载（裁剪放大）}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.59\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{real_terminal_hy3d_server_log.png}
+    \caption{双卡流水线推理日志与本地 GLB 产物校验}
+  \end{subfigure}
+  \caption{远端双卡自部署 Hunyuan3D-2.1 真实运行终端记录（用户名、主机名、内部路径与 NFS 地址均已脱敏）。服务端通过 \texttt{CUDA\_VISIBLE\_DEVICES=4,5} 将物理 GPU~4、5 分别映射为日志中的 \texttt{cuda:0}（几何）与 \texttt{cuda:1}（PBR 贴图）。}
+  \label{fig:dual4090}
 \end{figure}
 
 围绕离线建库与在线创作两类场景，系统在前端图像准备与 3D 重建衔接上形成了三种工作模式：
@@ -190,26 +221,16 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.96\textwidth]{fig4_asset_gallery.pdf}
-  \caption{离线批量生成资产的 2D 参考图（Z-Image-Turbo，左）与 3D 重建渲染效果（Hunyuan3D-2.1，右）同视角纯白影棚对照，涵盖城堡石拱门、蒸汽扳手斧、月球漫游车、赛博机械猎犬、田园许愿井与棉花糖小恐龙 6 类代表性主题资产（括号内标注单件生成耗时与 GLB 体积）。从并排对照可见，重建模型在立体轮廓、局部雕饰、机械结构与 PBR 材质上均较准确地还原了原始参考图。}
-  \label{fig:gallery}
+  \includegraphics[width=0.98\textwidth]{fig3_asset_trace.pdf}
+  \caption{两条 3D 资产生成路径的单 ID 全链路实物对照。上行（a1--a4）展示离线批量资产 \texttt{mf\_mon\_moss\_golem}（苔藓石傀儡）从清单描述经 Z-Image-Turbo 白底参考图、Hunyuan3D-2.1 几何与 PBR 贴图生成（106.7~s，6.42~MB）直至接入《奶龙古堡大冒险》的完整过程；下行（b1--b4）展示交互期间实时图生 3D 资产 \texttt{vault-8b97dd42416b}（金晶巨龙圣像）从用户上传白底参考图到双卡端到端生成（68.1~s，7.29~MB）、工作室 3D 检视与祭坛场景落地的完整过程。}
+  \label{fig:trace}
 \end{figure}
 
 \begin{figure}[!htbp]
   \centering
-  \begin{subfigure}[c]{0.36\textwidth}
-    \centering
-    \includegraphics[height=5.7cm]{real_terminal_asus_nvidia_smi.png}
-    \caption{双卡显存分配与 NFS 挂载（已脱敏）}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[c]{0.61\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{real_terminal_hy3d_server_log.png}
-    \caption{双卡流水线推理日志与本地 GLB 产物校验}
-  \end{subfigure}
-  \caption{远端 \texttt{asus} 节点自部署 Hunyuan3D-2.1 真实运行终端记录。GPU~4 与 GPU~5 分别常驻几何与 PBR 贴图服务，单次生成日志清晰记录去背、Shape 与 Paint 两阶段耗时。}
-  \label{fig:dual4090}
+  \includegraphics[width=0.96\textwidth]{fig4_asset_gallery.pdf}
+  \caption{离线批量生成资产的 2D 参考图（Z-Image-Turbo，左）与 3D 重建渲染效果（Hunyuan3D-2.1，右）同视角纯白影棚对照，涵盖城堡石拱门、蒸汽扳手斧、月球漫游车、赛博机械猎犬、田园许愿井与棉花糖小恐龙 6 类代表性主题资产（括号内标注单件生成耗时与 GLB 体积）。从并排对照可见，重建模型在立体轮廓、局部雕饰、机械结构与 PBR 材质上均较准确地还原了原始参考图。}
+  \label{fig:gallery}
 \end{figure}
 
 \subsection{三维模型的引擎处理与真实接入问题}
@@ -227,7 +248,7 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 \section{游戏创作案例}
 % ============================================================================
 
-为检验 Meshloom 在不同资产来源与游戏品类下的实际表现，我们采用统一的三轮自然语言交互流程，在本地硬件 WebGL 加速环境下完成了 8 组覆盖不同主题与玩法的端到端创作实践（4 组纯本地资产库复用、4 组结合实时 Hunyuan3D-2.1 生成），并完整保存了每组工程的交互日志、耗时记录与 Git 版本演化。本节以《奶龙古堡大冒险·动作击退夺宝战》（案例~8，实时图生 3D）为主线，结合三轮真实交互过程展示系统的工作方式，再通过其余三组不同品类的游戏说明系统在实时文生 3D 与多玩法上的适应能力。
+为检验 Meshloom 在不同资产来源与游戏品类下的实际表现，我们采用统一的三轮自然语言交互流程，在本地硬件 WebGL 加速环境下完成了 8 组覆盖不同主题与玩法的端到端创作测试（4 组纯本地资产库复用、4 组结合实时 Hunyuan3D-2.1 生成），并完整保存了每组工程的交互日志、耗时记录与 Git 版本演化。为保证跨主题的可比性与复现性，这 8 组基准测试统一采用半结构化中文提示词：在描述玩法、场景与迭代需求时明确给出候选本地资产 ID，并在 4 组实时 3D 案例的第二轮显式指明调用 \texttt{generate\_3d\_asset}。这一评测设定对应创作者先在资产库选定核心素材再委托智能体搭建的使用方式，不代表完全不提供线索的零提示盲测。本节以《奶龙古堡大冒险·动作击退夺宝战》（案例~8，实时图生 3D）为主线展示三轮交互过程，再通过其余三组不同品类的游戏说明系统在实时文生 3D 与多玩法上的适应能力。
 
 \subsection{三轮完整创作过程：《奶龙古堡大冒险》}
 
@@ -246,19 +267,19 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
   \begin{subfigure}[b]{0.322\textwidth}
     \centering
     \includegraphics[width=\textwidth]{exp2d_t2_crop.png}
-    \caption{第二轮（\texttt{v5}，11.2~min）：实时图生巨龙圣像}
+    \caption{第二轮（\texttt{v5}，10.7~min）：实时图生巨龙圣像}
   \end{subfigure}
   \hfill
   \begin{subfigure}[b]{0.322\textwidth}
     \centering
     \includegraphics[width=\textwidth]{exp2d_t3_crop.png}
-    \caption{第三轮（\texttt{v7}，17.3~min）：充能联动与晨光}
+    \caption{第三轮（\texttt{v7}，16.3~min）：充能联动与晨光}
   \end{subfigure}
-  \caption{《奶龙古堡大冒险》（案例~8）三轮自然语言交互的同视角画面演化对照。从左至右可见：第二轮仅将中央祭坛原青色水晶替换为实时生成的金晶巨龙圣像并增设背光环，第三轮新增圣像充能进度条与晨光氛围，原有拱门、火盆、石傀儡、药水布局与角色操作逻辑始终保持完整。}
+  \caption{《奶龙古堡大冒险》（案例~8）三轮自然语言交互的同视角画面演化对照（标注时间为三轮纯执行累计耗时，不含轮间人工试玩与检视间隔）。从左至右可见：第二轮仅将中央祭坛原青色水晶替换为实时生成的金晶巨龙圣像并增设背光环，第三轮新增圣像充能进度条与晨光氛围，原有拱门、火盆、石傀儡、药水布局与角色操作逻辑始终保持完整。}
   \label{fig:exp2d_compare}
 \end{figure}
 
-\textbf{第二轮：上传参考图现场生成 3D 神器并局部接入（\texttt{v4}→\texttt{v5}，耗时 309.4~s）。}第二轮中，用户上传了一张「金晶巨龙圣像」纯白底参考图，希望系统实时生成带 PBR 材质的 3D 模型，并将其放置在中央符文祭坛上方约 2.5 米处缓慢悬浮发光。智能体获批后调用远端双卡服务，耗时 66.3 秒生成 7.29~MB 模型 \texttt{dragon\_golden\_idol.glb} 并存入 Vault。随后智能体通过局部补丁（\texttt{v4} 改动 \texttt{main.gd} 83 行，+58/-25）替换原祭坛水晶，并在首帧视觉自检后以 26 行小补丁（\texttt{v5}，+20/-6）压暗广场地面、补充圣像后方竖立金色光环以突出轮廓（图~\ref{fig:exp2d_compare}b）。原有 9 件场景资产位置、巡逻石魔行为与物理碰撞体均保持原样。
+\textbf{第二轮：上传参考图现场生成 3D 神器并局部接入（\texttt{v4}→\texttt{v5}，耗时 309.4~s）。}第二轮中，用户上传了一张「金晶巨龙圣像」纯白底参考图，希望系统实时生成带 PBR 材质的 3D 模型，并将其放置在中央符文祭坛上方约 2.5 米处缓慢悬浮发光。智能体获批后调用远端双卡服务，端到端耗时 68.1 秒生成 7.29~MB 模型 \texttt{dragon\_golden\_idol.glb} 并存入 Vault。随后智能体通过局部补丁（\texttt{v4} 改动 \texttt{main.gd} 83 行，+58/-25）替换原祭坛水晶，并在首帧视觉自检后以 26 行小补丁（\texttt{v5}，+20/-6）压暗广场地面、补充圣像后方竖立金色光环以突出轮廓（图~\ref{fig:exp2d_compare}b）。原有 9 件场景资产位置、巡逻石魔行为与物理碰撞体均保持原样。
 
 \textbf{第三轮：战斗充能觉醒联动与晨光氛围打磨（\texttt{v6}→\texttt{v7}，耗时 336.2~s）。}第三轮进一步将战斗与新生成的圣像联动起来：每击倒 1 只苔藓石魔或收集 1 件皇家圣杯，就向中央巨龙圣像注入金色充能光束并点亮符文环，集满能量靠近圣像则触发觉醒特效与胜利横幅，同时整体光照调整为通透温暖的奇幻晨光。智能体先核对脚本中已有的特效函数签名，再增量写入充能光束、5 级进度 HUD 与觉醒判定逻辑（\texttt{v6}），并在视觉自检中修正首次调色偏黄、雾气略闷的问题，完成终版 \texttt{v7}（图~\ref{fig:exp2d_compare}c 与图~\ref{fig:hero}）。实机试玩中，角色移动贴墙自然，摇摆与落地挤压动效清晰，冲撞击飞石傀儡、拾取药水与圣杯得分及充能条更新均可正常触发（图~\ref{fig:hero} 右上角可见当前得分 150、冲撞冷却与充能进度）。
 
@@ -266,7 +287,7 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 为进一步观察系统在实时文生 3D 与多类型玩法上的适应能力，图~\ref{fig:cross_cases} 展示了另外三组不同品类的实机运行画面：
 \begin{enumerate}
-  \item \textbf{实时文生 3D 与肉鸽割草（案例~6，《太空奶龙·肉鸽割草幸存者防卫战》）}：第一轮复用 6 件本地资产（5 件自建科幻资产与 \texttt{nailong}）搭建俯视自动射击与冲击波割草原型。第二轮仅凭中文文字描述，经提示词净化、FLUX.2-klein-4B 白底出图与 Hunyuan3D-2.1 建模共耗时 102.2~s 生成 3.68~MB 的「星际跃迁水晶防卫炮塔」（\texttt{silo\_turret.glb}），部署于战场中央高台发射青蓝激光协同清怪。第三轮接入第 3 波红圈蓄力 Boss 与炮塔满能清屏大招（图~\ref{fig:cross_cases}a，画面中清晰可见连击 $\times 9$、击杀 9、炮塔激光 4 与升级经验条）。
+  \item \textbf{实时文生 3D 与肉鸽割草（案例~6，《太空奶龙·肉鸽割草幸存者防卫战》）}：第一轮复用 6 件本地资产（5 件自建科幻资产与 \texttt{nailong}）搭建俯视自动射击与冲击波割草原型。第二轮仅凭中文文字描述，经提示词净化、FLUX.2-klein-4B 白底出图与 Hunyuan3D-2.1 建模端到端耗时 103.3~s 生成 3.68~MB 的「星际跃迁水晶防卫炮塔」（\texttt{silo\_turret.glb}），部署于战场中央高台发射青蓝激光协同清怪。第三轮接入第 3 波红圈蓄力 Boss 与炮塔满能清屏大招（图~\ref{fig:cross_cases}a，画面中清晰可见连击 $\times 9$、击杀 9、炮塔激光 4 与升级经验条）。
   \item \textbf{纯本地资产库与物理派对乱斗（案例~3，《奶龙糖果岛·缩圈物理派对大乱斗》）}：全程零外部 3D 生成开销，复用 8 件库内资产搭出 19 块定时坠海的六边形糖果擂台、4 只 AI 布丁恐龙、弹簧拍击垫、碰碰卡丁车与空投狂暴皇冠（图~\ref{fig:cross_cases}b）。该案例同时体现了系统的自主排障与视觉自检能力：第二、三轮构建各出现 1 次脚本解析与接口名报错，智能体均在同一轮内自行修通，第二轮首帧自检还及时发现了开局 0.4 秒 AI 误触弹簧垫导致全员落海的平衡隐患并予以修正。
   \item \textbf{纯本地资产库与街机漂移竞速（案例~2，《赛博奶龙摩托·霓虹高架街机漂移竞速》）}：复用 9 件库内资产，实现主角骑乘赛博重机以 85~KM/H 穿越青色检查点门、手刹漂移积攒氮气与数字时速表仪表盘（图~\ref{fig:cross_cases}c），验证了系统在非步行载具品类上的扩展能力。
 \end{enumerate}
@@ -307,15 +328,16 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
   \caption{《奶龙古堡大冒险》（案例~8）原始创作需求逐项核验结果}
   \label{tab:req_check}
   \footnotesize
-  \begin{tabularx}{\textwidth}{@{}p{0.8cm}p{3.35cm}Lp{2.85cm}p{1.5cm}@{}}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{@{}p{0.7cm}>{\raggedright\arraybackslash}p{3.45cm}L>{\raggedright\arraybackslash}p{2.75cm}p{1.45cm}@{}}
     \toprule
     \textbf{轮次} & \textbf{用户需求项} & \textbf{实际观察与行为核验} & \textbf{核验依据} & \textbf{状态} \\
     \midrule
     T1 & 奶龙主角、弹性步态与旋风冲撞击飞石傀儡 & 奶龙加载完整，调用 \texttt{animate\_character} 与 \texttt{add\_blob\_shadow}，实机冲撞击飞石傀儡并计分 150 & 图~\ref{fig:hero}、\ref{fig:exp2d_compare}a，实机试玩 & 已验证 \\
     T1 & 古堡广场布局、实心碰撞防穿模与药水/圣杯 & 8 件中世纪库内资产全数入场，静态建筑均挂 \texttt{add\_box\_collider}，走位贴墙不穿模 & Git~\texttt{v2}、\texttt{main.gd} & 已验证 \\
     T1 & 清晰 HUD 与 R 键一秒重开 & 左上标题与得分、右上倒计时/血量/冷却条及底部提示齐全，脚本绑定 R 键重置 & 图~\ref{fig:exp2d_compare}a、\texttt{main.gd} & 已验证 \\
-    T2 & 按上传参考图实时图生 3D「金晶巨龙圣像」 & 调用自部署 Hunyuan3D-2.1 耗时 66.3~s 生成 7.29~MB PBR 模型并存入 Vault & 图~\ref{fig:trace}b、Vault 记录 & 已验证 \\
-    T2 & 圣像置于中央祭坛 2.5~m 悬浮发光且保留原场景 & 祭坛水晶替换为巨龙圣像并加金色背光环，仅对 \texttt{main.gd} 做两处定向补丁，周边与玩法完好 & 图~\ref{fig:exp2d_compare}b、Git~\texttt{v4--v5} & 已验证 \\
+    T2 & 按上传参考图实时图生 3D「金晶巨龙圣像」 & 调用自部署 Hunyuan3D-2.1 端到端耗时 68.1~s 生成 7.29~MB PBR 模型并存入 Vault & 图~\ref{fig:trace}b、Vault 记录 & 已验证 \\
+    T2 & 圣像置于中央祭坛 2.5~m 悬浮发光且保留原场景 & 祭坛水晶替换为巨龙圣像并加金色背光环，仅对 \texttt{main.gd} 做两处定向补丁，周边与玩法完好 & 图~\ref{fig:exp2d_compare}b、Git~\texttt{v4}--\texttt{v5} & 已验证 \\
     T3 & 击倒石魔/拾圣杯向圣像充能与温暖晨光 & 新增充能光束、\texttt{巨龙圣像充能 0/5} 进度条，经视觉自检修正雾度与晨光色温 & 图~\ref{fig:exp2d_compare}c，实机试玩 & 已验证 \\
     T3 & 集满能量触发冲天金光觉醒与胜利横幅 & 觉醒光柱、角色欢呼旋转与胜利横幅逻辑已在脚本中完整实现，短时试玩尚未攒满 5/5 能量 & \texttt{main.gd}（\texttt{v7}） & 代码已实现 \\
     \bottomrule
@@ -324,59 +346,121 @@ Meshloom 采用前后端分离的本地桌面工作室架构，由四层核心�
 
 结合前期课程调研所关注的“连续局部修改与无关内容保持”问题，考察案例~8 从 \texttt{v3} 到 \texttt{v5}、再至 \texttt{v7} 的版本演化可以看到：第二轮仅向工程新增 1 个 GLB 模型，并对主脚本实施两处定向补丁（从 \texttt{v3} 至 \texttt{v5} 净改动 +76/-29 行，未重写第一轮已完成的 1,055 行移动与战斗框架）。同视角对比（图~\ref{fig:exp2d_compare}）与复测表明，第一轮已有的古堡三连拱门、火盆、苔藓石傀儡巡逻、药水收集及物理防穿模行为在后续多轮迭代中均得到完整保留。
 
-\subsection{三维资产生成质量与 8 组案例横向统计}
+\subsection{三维资产生成质量、工程对比与 8 组案例统计}
 
-本项目的完整源码、3D 资产构建脚本与评估示例均发布于项目仓库 \url{\repourl}。从 3D 资产管线的统计记录来看，离线批量任务共计划生成 96 件模型，最终全部成功落盘并通过解析校验（成功率 \textbf{100\%}），连同离屏缩略图统一写入本地目录索引。在全部 8 组创作案例中，共有 \textbf{53 件}批产模型（占批产库的 55.2\%，覆盖 7 个主题，暗黑奇幻主题已入库但本轮案例尚未选用）被实际导入并在场景中呈现，另有 4 件核心地标与神器模型在多轮交互期间由双卡服务实时生成并全部成功入场。
+本项目的完整源码、3D 资产构建脚本与评估示例均已发布在开源项目仓库（\url{\repourl}）。从 3D 资产管线的统计记录来看，离线批量任务共计划生成 96 件模型，最终全部成功落盘并通过解析校验（成功率 \textbf{100\%}），连同离屏缩略图统一写入本地目录索引。在全部 8 组创作案例中，共有 \textbf{53 件}批产模型（占批产库的 55.2\%，覆盖 7 个主题，暗黑奇幻主题已入库但本轮案例尚未选用）被实际导入并在场景中呈现，另有 4 件核心地标与神器模型在多轮交互期间由双卡服务实时生成并全部成功入场。
 
-定量分布如图~\ref{fig:metrics}a 所示：96 件离线资产在双卡 RTX~4090 上累计纯推理耗时 136.2 分钟，单件平均耗时 \textbf{85.1~s}（中位数 85.1~s，范围 50.7--155.7~s），GLB 体积均值 \textbf{4.87~MB}（中位数 4.84~MB，范围 1.86--8.78~MB）。按资产类别看，结构复杂的载具（均值 104.2~s）、模块化建筑（96.3~s）与怪物（95.8~s）耗时相对偏高，而地形岩块（70.8~s）与静态道具（71.1~s）明显更快。交互期间 4 次实时生成耗时分布在 66.3--117.2~s 之间，其中直接输入参考图的实时图生 3D（案例~8，66.3~s）因省去文生图前置与首次权重加载，快于同卡串联 FLUX.2-klein-4B 的实时文生 3D（案例~6 耗时 102.2~s，案例~7 耗时 99.1~s）。
+定量分布如图~\ref{fig:metrics}a 所示：96 件离线资产在双卡 RTX~4090 上累计纯推理耗时 136.2 分钟，单件平均耗时 \textbf{85.1~s}（中位数 85.1~s，范围 50.7--155.7~s），GLB 体积均值 \textbf{4.87~MB}（中位数 4.84~MB，范围 1.86--8.78~MB）。按资产类别看，结构复杂的载具（均值 104.2~s）、模块化建筑（96.3~s）与怪物（95.8~s）耗时相对偏高，而地形岩块（70.8~s）与静态道具（71.1~s）明显更快。交互期间 4 次实时生成的客户端端到端工具耗时分布在 \textbf{68.1--103.3~s} 之间：其中同卡串联 FLUX.2-klein-4B 文生图的案例~6（103.3~s）与案例~7（100.3~s）包含出图与卸载开销，直接输入参考图的案例~5（100.4~s）因网格面数与贴图较密耗时偏长，而案例~8（68.1~s）在常驻热状态下跳过文生图直出圣像模型，耗时最短。
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.91\textwidth]{fig7_eval_metrics.pdf}
-  \caption{定量效果评估图。（a）96 件离线批产 Hunyuan3D-2.1 资产按 10 个类别统计的生成耗时（均值与标准差）及平均 GLB 体积；（b）8 组三轮创作案例（案例~1--8）的墙钟耗时拆解，区分第一轮首次可玩耗时、第二轮智能体与构建耗时、第二轮实时 Hunyuan3D-2.1 耗时以及第三轮打磨耗时。}
+  \caption{定量效果评估图。（a）96 件离线批产 Hunyuan3D-2.1 资产按 10 个类别统计的生成耗时（均值与标准差）及平均 GLB 体积（菱形散点）；（b）8 组三轮创作案例（案例~1--8）的纯执行墙钟耗时拆解，区分第一轮首次可玩耗时、第二轮智能体与构建耗时、第二轮实时 Hunyuan3D-2.1 端到端耗时以及第三轮打磨耗时。}
   \label{fig:metrics}
 \end{figure}
 
-表~\ref{tab:exp_summary} 与图~\ref{fig:metrics}b 汇总了全部 8 组案例的端到端运行统计。在全部 56 次 \texttt{build\_and\_verify} 调用中，50 次一次通过（\textbf{89.3\%}），平均单次构建耗时 \textbf{72.4~s}（中位数 71.1~s，范围 28.3--122.6~s）。其余 6 次失败均由 GDScript 未声明变量、缺失函数、类型不匹配或未入树节点访问引起，智能体全部在同轮内自动定位并修复成功，最终 \textbf{8/8 均产出可运行的 WebGL 游戏}。从首轮发出创作指令到首版可试玩的耗时介于 5.0--8.5 分钟，完整三轮创作墙钟耗时为 15.4--20.0 分钟。各案例之间的耗时差异主要受游戏脚本复杂度、实时 3D 生成等待时间以及自动修复次数影响。
+表~\ref{tab:exp_summary} 与图~\ref{fig:metrics}b 汇总了全部 8 组案例的端到端运行统计与资源开销。在全部 56 次 \texttt{build\_and\_verify} 调用中，50 次一次通过（\textbf{89.3\%}），平均单次构建耗时 \textbf{72.4~s}（中位数 71.1~s，范围 28.3--122.6~s），最终 \textbf{8/8 均产出可运行的 WebGL 游戏}。从首轮发出指令到首版可试玩耗时 5.0--8.5 分钟，完整三轮纯执行耗时为 15.4--20.0 分钟，单案例累计消耗 1.19M--3.12M Tokens（按当前网关单价估算约 \$0.38--\$0.99），终版 \texttt{main.gd} 代码规模介于 846--1,811 行。
 
 \begin{table}[!htbp]
   \centering
-  \caption{8 组端到端多轮游戏创作案例实测汇总（均采用 \texttt{deepseek-v4.1-flash} 完成 3 轮对话）}
+  \caption{8 组端到端多轮游戏创作案例实测汇总（统一采用 \texttt{deepseek-v4.1-flash} 完成 3 轮对话）}
   \label{tab:exp_summary}
-  \footnotesize
-  \begin{tabularx}{\textwidth}{@{}p{1.0cm}Lp{1.7cm}p{1.25cm}p{1.25cm}p{1.45cm}p{1.1cm}p{1.15cm}@{}}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}p{0.85cm}Lp{1.55cm}p{1.35cm}p{1.65cm}p{1.05cm}p{1.72cm}p{0.82cm}p{0.95cm}@{}}
     \toprule
-    \textbf{编号} & \textbf{游戏名称与玩法类型} & \textbf{资产模式} & \textbf{工具调用} & \textbf{构建通过} & \textbf{首版 / 三轮} & \textbf{实时 3D} & \textbf{控制台} \\
+    \textbf{编号} & \textbf{游戏名称与玩法类型} & \textbf{资产模式} & \textbf{调用 / 构建} & \textbf{首版 / 三轮} & \textbf{实时 3D} & \textbf{Token（估算）} & \textbf{代码行} & \textbf{控制台} \\
     \midrule
-    案例~1 & 蒸汽朋克工坊庭院（探索收集） & 纯库内(10) & 105 & 6/6 & 6.7 / 20.0~m & 无 & 0 错 \\
-    案例~2 & 赛博奶龙摩托（街机漂移竞速） & 纯库内(9) & 69 & 8/9 & 8.3 / 18.7~m & 无 & 0 错 \\
-    案例~3 & 奶龙糖果岛（物理派对乱斗） & 纯库内(8) & 123 & 6/8 & 5.7 / 19.2~m & 无 & 0 错 \\
-    案例~4 & 奶龙果园塔防（3D 策略塔防） & 纯库内(9) & 68 & 6/7 & 8.5 / 17.5~m & 无 & 152 告警 \\
-    案例~5 & 古堡遗迹初版（圣物搜集） & 图生 3D(9+1) & 67 & 6/7 & 5.0 / 15.4~m & 117.2~s & 0 错 \\
-    案例~6 & 太空奶龙割草（肉鸽幸存者） & 文生 3D(6+1) & 91 & 6/6 & 6.0 / 15.5~m & 102.2~s & 0 错 \\
-    案例~7 & 奶龙天空浮岛（平台精准跳跃） & 文生 3D(7+1) & 53 & 6/7 & 7.0 / 19.8~m & 99.1~s & 0 错 \\
-    案例~8 & 奶龙古堡大冒险（动作击退夺宝） & 图生 3D(9+1) & 75 & 6/6 & 5.6 / 16.3~m & 66.3~s & 0 错 \\
+    案例~1 & 蒸汽朋克工坊庭院（探索收集） & 纯库内(10) & 105 / 6/6 & 6.7 / 20.0~m & 无 & 2.52M (\$0.77) & 1,139 & 0 错 \\
+    案例~2 & 赛博奶龙摩托（街机漂移竞速） & 纯库内(9) & 69 / 8/9 & 8.3 / 18.7~m & 无 & 2.71M (\$0.85) & 1,493 & 0 错 \\
+    案例~3 & 奶龙糖果岛（物理派对乱斗） & 纯库内(8) & 123 / 6/8 & 5.7 / 19.2~m & 无 & 3.12M (\$0.99) & 1,811 & 0 错 \\
+    案例~4 & 奶龙果园塔防（3D 策略塔防） & 纯库内(9) & 68 / 6/7 & 8.5 / 17.5~m & 无 & 2.92M (\$0.93) & 1,542 & 76 告警 \\
+    案例~5 & 古堡遗迹初版（升级前基线） & 图生 3D(9+1) & 67 / 6/7 & 5.0 / 15.4~m & 100.4~s & 1.19M (\$0.38) & 940 & 0 错 \\
+    案例~6 & 太空奶龙割草（肉鸽幸存者） & 文生 3D(6+1) & 91 / 6/6 & 6.0 / 15.5~m & 103.3~s & 1.66M (\$0.55) & 1,472 & 0 错 \\
+    案例~7 & 奶龙天空浮岛（平台精准跳跃） & 文生 3D(7+1) & 53 / 6/7 & 7.0 / 19.8~m & 100.3~s & 2.75M (\$0.90) & 846 & 0 错 \\
+    案例~8 & 奶龙古堡大冒险（动作击退夺宝） & 图生 3D(9+1) & 75 / 6/6 & 5.6 / 16.3~m & 68.1~s & 1.69M (\$0.55) & 1,449 & 0 错 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+进一步拆解执行轨迹可以看到，视觉自检与自动排障在多轮构建中发挥了实质作用。全部 8 组案例的 24 轮交互中，\textbf{24/24 轮}均在首次构建后读取首帧截图并完成了二次画面微调，主要修正地面反光偏亮、雾气遮挡、相机俯角与 HUD 描边对比度问题。6 次构建失败按原因分为两类：4 次属于 GDScript 语法、未声明符号或类型错误（案例~2 与案例~5 的 \texttt{velocity} 未声明、案例~3 缺失 \texttt{\_add\_trauma()} 函数、案例~7 的 \texttt{Vector3} 赋值给 \texttt{float}），2 次属于引擎运行期或接口错误（案例~3 对 \texttt{Panel} 调用不存在的 \texttt{get\_theme\_stylebox\_override}，案例~4 访问未入树节点的 \texttt{get\_global\_transform}）。全部 6 次故障均在同一轮内自动修通。以案例~3 为例，第二轮构建在 34.3~s 时因 \texttt{\_add\_trauma()} 缺失报错，智能体读取日志后仅用 1 次局部补丁补齐镜头抖动方法并在 67.8~s 复验通过；第三轮在 75.2~s 报出 \texttt{Panel} 样式接口不存在后，智能体连续定位 5 处局部补丁替换为合法的 \texttt{add\_theme\_stylebox\_override}，74.5~s 后顺利导出。
+
+\begin{table}[!htbp]
+  \centering
+  \caption{\texttt{AssetKit} 模板升级前后古堡主题实测对照（案例~5 升级前基线 vs 案例~8 升级后）}
+  \label{tab:assetkit_ab}
+  \vspace{2pt}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabularx}{\textwidth}{@{}p{2.9cm}LL@{}}
+    \toprule
+    \textbf{对照维度} & \textbf{案例~5（\texttt{AssetKit} 升级前基线）} & \textbf{案例~8（\texttt{AssetKit} 升级后）} \\
+    \midrule
+    建筑实体碰撞封装 & 未提供 \texttt{add\_box\_collider}，建筑仅含视觉网格 & 全场景静态建筑挂接包围盒碰撞体（0.85 缩放） \\
+    无骨骼角色动效与投影 & 无程序化步态与投影，角色刚体平移僵硬 & 启用 \texttt{animate\_character} 弹性步态与 \texttt{add\_blob\_shadow} \\
+    实时图生 3D / 脚本规模 & 100.4~s 端到端，终版 \texttt{main.gd} 共 940 行 & 68.1~s 端到端，终版 \texttt{main.gd} 共 1,449 行 \\
+    构建通过率与实机手感 & 6/7（首轮报错自修复），试玩出现贴墙穿模与滑行僵硬 & 6/6 零报错一次通过，贴墙滑动自然、动作反馈清晰 \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+此外，表~\ref{tab:assetkit_ab} 对比了 \texttt{AssetKit} 碰撞与 3C 动效升级前后的两组同主题古堡案例（案例~5 为模板升级前基线，案例~8 为升级后重建）。虽然两组案例在具体玩法细节上并非严格单变量控制实验，但升级前后实机体验的差异直观反映了底层引擎模板对防穿模与操作手感的改善作用。
+
 \subsection{实际局限与问题分析}
 
-在 8 组案例测试与日常使用中，系统仍暴露出四项影响创作体验的实际局限：
+在 8 组案例测试与日常使用中，系统仍暴露出五项需要正视的局限：
 \begin{enumerate}
-  \item \textbf{单次构建与等待耗时偏高}：单次 Godot 导入、Web 导出与截图平均耗时 72.4~s，叠加每轮 1--2 次视觉微调与 66--117~s 实时 3D 推理，三轮总耗时约 15--20 分钟。对于习惯即时反馈的创作者而言，等待成本仍是首要瓶颈，后续可通过复用增量导入缓存以及并行化 3D 生成与脚本编写加以缓解。
-  \item \textbf{动态玩法验证仍依赖人工试玩}：现有浏览器验证仅采集静态首帧图，无法自动检测移动穿模、判定区域过小或终局胜利条件难以触发等问题（例如案例~4 虽顺利通过构建，但运行期仍产生 152 条 Godot~3.x 材质参数映射告警，案例~5 的建筑穿模与步态呆板也是经实机试玩才得以发现并推动底层工具箱改进）。未来可引入脚本化输入探测与运行期控制台告警分级拦截。
-  \item \textbf{无骨骼模型的动画表达受限}：AI 生成的 3D 生物与角色均为静态单网格，程序化挤压拉伸与摇摆虽能提供轻快的卡通手感，但难以表现精细的挥剑、奔跑摆臂等骨骼动作，复杂动作游戏仍需结合自动绑骨（Auto-Rigging）流水线。
-  \item \textbf{部分资产底面残留与视觉模型依赖}：载具类生成模型偶发附带参考图阴影底片。此外，构建后的首帧截图回传默认依赖大语言模型的视觉理解能力，后端目前尚未针对纯文本模型实现自动剥图降级，且 Vault 新生成资产的列表缩略图仍采用几何占位图，需在 3D 检视器中打开才能查看完整材质。
+  \item \textbf{单次构建与等待耗时偏高}：单次 Godot 导入、Web 导出与截图平均耗时 72.4~s，叠加每轮 1--2 次视觉微调与 68--103~s 实时 3D 推理，三轮纯执行耗时约 15--20 分钟。对于习惯即时反馈的创作者而言，等待成本仍是首要瓶颈，后续可通过复用增量导入缓存以及并行化 3D 生成与脚本编写加以缓解。
+  \item \textbf{动态玩法验证仍依赖人工试玩}：现有浏览器验证仅采集静态首帧图，无法自动检测移动穿模、判定区域过小或终局胜利条件难以触发等问题。例如案例~4 虽顺利通过构建，但运行期仍产生 76 条 Godot~3.x 材质参数映射告警（控制台输出 152 行日志，源于 \texttt{SpatialMaterial} 的 \texttt{billboard\_enabled} 参数缺失），案例~5 的建筑穿模与步态呆板也是经实机试玩才得以发现。未来可引入脚本化输入探测与运行期控制台告警分级拦截。
+  \item \textbf{无骨骼模型的动画表达受限}：AI 生成的 3D 生物与角色均为静态单网格，程序化挤压拉伸与摇摆虽能提供轻快的卡通手感，但难以表现精细的挥剑、奔跑摆臂等骨骼动作，复杂动作游戏仍需结合自动绑骨流水线。
+  \item \textbf{部分资产底面残留与视觉模型依赖}：载具类生成模型偶发附带参考图阴影底片。此外，首帧截图回传默认依赖大语言模型的视觉理解能力，后端尚未针对纯文本模型实现自动剥图降级，且 Vault 新生成资产的列表缩略图仍采用几何占位图，需在 3D 检视器中打开才能查看完整材质。
+  \item \textbf{评测范围、本地安全与资产许可边界}：当前 8 组测试均使用了含候选资产 ID 的半结构化提示词，尚未开展零提示开放盲测、逐模块控制变量消融及外部多用户对照评测。系统后端（\texttt{127.0.0.1:8741}）定位于本地单用户工作台，暂未启用接口鉴权，沙箱在缺少 \texttt{bwrap} 时回退至隔离环境变量目录。另外，96 件 Hunyuan3D-2.1 自建资产与 7 件萌宠演示模型均带有非商用许可限制，仅限课程研究与非商业演示使用。
 \end{enumerate}
 
 % ============================================================================
 \section{总结与展望}
 % ============================================================================
 
-本项目围绕自然语言驱动的交互式 3D 游戏原型创作，设计并实现了 Meshloom 智能体工作室。系统将大语言模型的任务规划、工具调用与多模态首帧自检，与 Godot~4.4.1 沙箱构建导出、Git 非破坏性版本管理、151 件本地 3D 资产库以及双卡自部署 Hunyuan3D-2.1 实时生成能力结合起来，形成了覆盖方案审批、资产复用与生成、游戏逻辑编写、WebGL 试玩及多轮局部修改的完整工作流。8 组跨主题、跨品类的实机创作实践表明，系统能够稳定产出可运行的 3D WebGL 原型，并在多轮增量修改中较好地保持已有场景布局与基础玩法。
+本项目围绕自然语言驱动的交互式 3D 游戏原型创作，设计并实现了 Meshloom 智能体工作室。系统将大语言模型的任务规划、工具调用与多模态首帧自检，与 Godot~4.4.1 沙箱构建导出、Git 非破坏性版本管理、151 件本地 3D 资产库以及双卡自部署 Hunyuan3D-2.1 实时生成能力结合起来，形成了覆盖方案审批、资产复用与生成、游戏逻辑编写、WebGL 试玩及多轮局部修改的完整工作流。8 组跨主题、跨品类的实机创作测试表明，系统能够稳定产出可运行的 3D WebGL 原型，并在多轮增量修改中较好地保持已有场景布局与基础玩法。
 
-结合实测中遇到的瓶颈，后续工作主要围绕缩短等待时间、增强动态验证与完善资产后处理展开。具体而言，可以引入 Godot 工程增量导入缓存，并将耗时的实时 3D 模型生成与主场景脚本编写改为并行调度，减少首版和迭代过程中的等待。同时，可在无头浏览器验证中补充基础键鼠激励与运行期告警统计，让碰撞异常和脚本警告能自动反馈给智能体修补。针对生成资产本身，后续还计划补齐底部阴影平面自动裁剪、Vault 实时离屏缩略图渲染以及面向人形与生物模型的轻量自动绑骨，进一步降低新资产接入可玩场景的成本。
+结合实测中遇到的瓶颈，后续工作主要围绕缩短等待时间、增强动态验证与完善资产后处理展开。具体而言，可以引入 Godot 工程增量导入缓存，并将耗时的实时 3D 模型生成与主场景脚本编写改为并行调度，减少首版和迭代过程中的等待。同时，可在无头浏览器验证中补充基础键鼠激励与运行期告警统计，让碰撞异常和脚本警告自动反馈给智能体修补。针对生成资产与评测体系，后续计划补齐底部阴影平面自动裁剪、Vault 离屏缩略图渲染与轻量自动绑骨，并进一步开展无资产提示盲测与多用户试玩评估。
+
+% ============================================================================
+\clearpage
+\section*{附录：小组分工与演示视频说明}
+% ============================================================================
+\addcontentsline{toc}{section}{附录：小组分工与演示视频说明}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{课程项目小组成员分工与贡献表（请提交前按实际组队情况填写）}
+  \label{tab:team_contrib}
+  \vspace{2pt}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabularx}{\textwidth}{@{}p{2.2cm}p{2.3cm}Lp{1.8cm}@{}}
+    \toprule
+    \textbf{成员姓名} & \textbf{学号} & \textbf{主要负责模块与工作内容} & \textbf{贡献比例} \\
+    \midrule
+    【待填：成员 1】 & 【待填：学号】 & 【待填：如智能体编排、桌面工作室与构建验证】 & 【待填】\% \\
+    【待填：成员 2】 & 【待填：学号】 & 【待填：如双卡 Hunyuan3D-2.1 部署与 96 资产建库】 & 【待填】\% \\
+    【待填：成员 3】 & 【待填：学号】 & 【待填：如 \texttt{AssetKit} 模板、多品类实测与视频录制】 & 【待填】\% \\
+    【待填：成员 4】 & 【待填：学号】 & 【待填：如前期调研、实验数据分析与报告撰写】 & 【待填】\% \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\noindent\textbf{演示视频说明（$\le 5$ 分钟）：}随报告提交的主演示视频为《奶龙古堡大冒险·动作击退夺宝战》（文件 \texttt{pipelines/demos/exp2d\_fantasy\_nailong\_i23d\_live\_hy3d.mp4}，分辨率 1280$\times$720，全长 \textbf{4 分 35 秒}），完整记录了一镜到底的三轮创作流程（其中等待构建与 3D 推理段按 7.15$\times$ 加速，所有交互与实机试玩保持 1$\times$ 原速），主要章节索引如下：
+\begin{enumerate}
+  \item \textbf{00:00--00:11}：工作室启动、查看远端双卡 Hunyuan3D-2.1 配置并创建新项目。
+  \item \textbf{00:11--01:23}：第一轮中文描述玩法、方案卡片审批、复用 9 件本地资产构建初版及 1$\times$ 实机试玩（防穿模走位、弹性步态与旋风冲撞击退）。
+  \item \textbf{01:23--02:47}：第二轮上传参考图并实时生成「金晶巨龙圣像」PBR 模型、在 Vault 3D 检视器旋转查验、定向补丁接入中央祭坛及复测。
+  \item \textbf{02:47--04:35}：第三轮战斗充能联动与晨光调优、展开执行轨迹与 Git 代码差异视图，以及终版 \texttt{v7} 完整实机战斗试玩。
+\end{enumerate}
+除主演示视频外，仓库 \texttt{pipelines/demos/} 目录还保留其余 7 组主题的精剪演示视频（每段均控制在 4 分 35 秒至 4 分 50 秒之间），用于佐证纯本地资产复用与实时文生 3D 路径。
 
 % ============================================================================
 % 参考文献
