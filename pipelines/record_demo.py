@@ -745,18 +745,21 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
             if turn.get("show_vault_asset"):
                 tl.mark("realtime", f"{t_label}_show_vault_asset")
                 try:
-                    page.locator('header button:has-text("资产库")').first.click()
+                    page.locator('header button:has-text("资产库")').first.click(timeout=5000)
                     time.sleep(1.0)
                     my_chip = page.locator('button:has-text("我的资产")').first
-                    if my_chip.is_visible(timeout=2000):
-                        my_chip.click()
-                        time.sleep(2.2)
-                        cards = page.locator("div.group.relative > button[type='button']")
+                    if my_chip.is_visible(timeout=3000):
+                        my_chip.click(timeout=3000)
+                        time.sleep(1.8)
+                        cards = page.locator("div.grid button:has(div.aspect-square)")
                         if cards.count() > 0:
-                            cards.first.click()
-                            time.sleep(2.6)
-                            canvas = page.locator("section canvas, div canvas").last
-                            cbox = canvas.bounding_box()
+                            cards.first.click(timeout=5000)
+                            time.sleep(2.4)
+                            canvas = page.locator("canvas").last
+                            try:
+                                cbox = canvas.bounding_box(timeout=4000)
+                            except Exception:
+                                cbox = None
                             if cbox and cbox["width"] > 80:
                                 cx = cbox["x"] + cbox["width"] * 0.5
                                 cy = cbox["y"] + cbox["height"] * 0.5
@@ -765,12 +768,28 @@ def record_experiment(cfg: dict[str, Any], frontend_url: str, backend_url: str) 
                                 page.mouse.move(cx + 90, cy - 15, steps=15)
                                 page.mouse.up()
                                 time.sleep(1.0)
-                            page.locator('button:has-text("返回资产库")').first.click()
-                            time.sleep(0.5)
-                    page.locator('header button:has-text("3D 舞台")').first.click()
-                    time.sleep(1.2)
+                            back_btn = page.locator('button:has-text("返回资产库")').first
+                            if back_btn.is_visible(timeout=2000):
+                                back_btn.click(timeout=3000)
+                                time.sleep(0.5)
                 except Exception as exc:
                     print(f"[{exp_id}] vault showcase warn: {exc}", flush=True)
+                finally:
+                    # Guarantee no stray dialog/overlay blocks subsequent turns and always return to 3D 舞台
+                    for _ in range(2):
+                        try:
+                            if page.locator('[role="dialog"]').count() > 0:
+                                page.keyboard.press("Escape")
+                                time.sleep(0.4)
+                        except Exception:
+                            break
+                    try:
+                        stage_tab = page.locator('header button:has-text("3D 舞台")').first
+                        if stage_tab.is_visible(timeout=3000):
+                            stage_tab.click(timeout=3000)
+                            time.sleep(1.2)
+                    except Exception:
+                        pass
 
             # Optionally expand 1-2 trace steps on intermediate turns (e.g., visual QA screenshot or live 3D gen)
             if turn.get("show_trace") and not turn.get("show_diff"):
