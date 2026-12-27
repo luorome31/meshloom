@@ -18,7 +18,9 @@ desktop/out/
 .env
 *.log
 pipelines/outputs/
-pipelines/demos/
+pipelines/demos/*
+!pipelines/demos/*.mp4
+!pipelines/demos/*.srt
 docs/report_figures/
 report/*.aux
 report/*.bbl
